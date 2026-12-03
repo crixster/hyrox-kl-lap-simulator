@@ -146,6 +146,12 @@
           <!-- Show Lap Path Toggle -->
           <button id="followBtn" class="px-2 py-1 rounded-md text-[10px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25">✓ Follow</button>
           <button id="chaseBtn" class="px-2 py-1 rounded-md text-[10px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800">🎥 3D Chase</button>
+          <span id="avatarPicker" class="flex flex-wrap items-center gap-1" style="display:none">
+            <button data-av="human">🏃 Runner</button>
+            <button data-av="potato">🥔 Potato</button>
+            <button data-av="tortoise">🐢 Tortoise</button>
+            <button data-av="rempit">🏍️ Mat Rempit</button>
+          </span>
           <button id="toggleTrailBtn" class="px-2 py-1 rounded-md text-[10px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25">
             ✓ Route Trail
           </button>
@@ -338,6 +344,7 @@
 
         <!-- Speed Toggle -->
         <div class="flex items-center bg-black p-1 rounded-xl border border-zinc-800">
+          <button data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">0.5x</button>
           <button data-speed="1" class="speed-btn px-2 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow">1x</button>
           <button data-speed="2" class="speed-btn px-2 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">2x</button>
           <button data-speed="4" class="speed-btn px-2 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">4x</button>
@@ -2052,780 +2059,515 @@
     });
 
     /* =====================================================================
-
      * 3D CHASE VIEW  (pure canvas perspective projection, no libraries)
-
      * Camera sits behind the runner, looking along the direction of travel.
-
      * World units = the map's logical pixels; 1 "m" = a quarter of a lane width.
-
      * ===================================================================== */
-
     const chaseCanvas = document.getElementById('chaseCanvas');
-
     const cctx = chaseCanvas.getContext('2d');
-
     const chaseBtn = document.getElementById('chaseBtn');
-
     let chaseOn = false, cW = 320, cH = 480;
-
     const cam = { dx: -1, dy: 0, init: false, lx: 0, ly: 0, t: 0 };
-
     const K = { x: 0, y: 0, z: 0, dx: -1, dy: 0, cp: 1, sp: 0, f: 400, cx: 0, cy: 0, m: 8, near: 2 };
-
     let trkKey = '', trk = [];
 
-
-
     function layoutChase() {
-
       const headerH = document.querySelector('header').offsetHeight;
-
       const footerH = document.querySelector('footer').offsetHeight;
-
       cW = Math.max(280, wrapper.clientWidth);
-
       cH = Math.round(Math.max(340, Math.min(window.innerHeight - headerH - footerH - 24, 680)));
-
       wrapper.style.height = cH + 'px';
-
       chaseCanvas.width = Math.round(cW * dpr);
-
       chaseCanvas.height = Math.round(cH * dpr);
-
     }
-
-
 
     function setChase(on) {
-
       chaseOn = on;
-
       canvas.style.display = on ? 'none' : 'block';
-
       chaseCanvas.style.display = on ? 'block' : 'none';
-
       chaseBtn.textContent = on ? '✓ 3D Chase' : '🎥 3D Chase';
-
       chaseBtn.className = 'px-2 py-1 rounded-md text-[10px] font-mono font-bold border transition-colors ' +
-
         (on ? 'bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25'
-
             : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800');
-
       cam.init = false;
-
+      avatarPicker.style.display = on ? 'flex' : 'none';
       resizeCanvas();
-
       if (on) {
-
         const headerH = document.querySelector('header').offsetHeight;
-
         window.scrollTo({ top: wrapper.getBoundingClientRect().top + window.scrollY - headerH - 6 });
-
       }
-
     }
-
     chaseBtn.addEventListener('click', () => setChase(!chaseOn));
 
-
-
     function ensureTrack() {
-
       const key = width + 'x' + height;
-
       if (key === trkKey) return;
-
       trkKey = key; trk = [];
-
       const N = 300;
-
       for (let i = 0; i <= N; i++) {
-
         const p = getTrackPoint(i / N);
-
         trk.push({ x: p.x, y: p.y, a: p.angle });
-
       }
-
     }
-
-
 
     /* ---- projection helpers ---- */
-
     function toCam(x, y, z) {
-
       const rx = x - K.x, ry = y - K.y, rz = z - K.z;
-
       const fwd = rx * K.dx + ry * K.dy;
-
       return { d: fwd * K.cp - rz * K.sp, r: -rx * K.dy + ry * K.dx, u: fwd * K.sp + rz * K.cp };
-
     }
-
     function scrPt(c) { return [K.cx + K.f * c.r / c.d, K.cy - K.f * c.u / c.d]; }
-
     function clipNear(poly) {
-
       const out = [], n = poly.length;
-
       for (let i = 0; i < n; i++) {
-
         const a = poly[i], b = poly[(i + 1) % n];
-
         const ain = a.d >= K.near, bin = b.d >= K.near;
-
         if (ain) out.push(a);
-
         if (ain !== bin) {
-
           const t = (K.near - a.d) / (b.d - a.d);
-
           out.push({ d: K.near, r: a.r + (b.r - a.r) * t, u: a.u + (b.u - a.u) * t });
-
         }
-
       }
-
       return out;
-
     }
-
     const fogA = d => { const k = (d / K.m - 45) / 85; return k <= 0 ? 1 : Math.max(0.08, 1 - k); };
 
-
-
     function poly3(pts, fill, stroke, lwM, alpha, noFog) {
-
       let c = clipNear(pts.map(p => toCam(p[0], p[1], p[2])));
-
       if (c.length < 3) return;
-
       let ad = 0; c.forEach(q => ad += q.d); ad /= c.length;
-
       cctx.globalAlpha = (alpha === undefined ? 1 : alpha) * (noFog ? 1 : fogA(ad));
-
       cctx.beginPath();
-
       c.forEach((q, i) => { const s = scrPt(q); i ? cctx.lineTo(s[0], s[1]) : cctx.moveTo(s[0], s[1]); });
-
       cctx.closePath();
-
       if (fill) { cctx.fillStyle = fill; cctx.fill(); }
-
       if (stroke) { cctx.strokeStyle = stroke; cctx.lineWidth = lwM || 1; cctx.lineJoin = 'round'; cctx.stroke(); }
-
       cctx.globalAlpha = 1;
-
     }
-
     function line3(a, b, color, wM, alpha, minPx) {
-
       let p = toCam(a[0], a[1], a[2]), q = toCam(b[0], b[1], b[2]);
-
       if (p.d < K.near && q.d < K.near) return;
-
       if (p.d < K.near) { const t = (K.near - p.d) / (q.d - p.d); p = { d: K.near, r: p.r + (q.r - p.r) * t, u: p.u + (q.u - p.u) * t }; }
-
       else if (q.d < K.near) { const t = (K.near - q.d) / (p.d - q.d); q = { d: K.near, r: q.r + (p.r - q.r) * t, u: q.u + (p.u - q.u) * t }; }
-
       const ad = (p.d + q.d) / 2, s1 = scrPt(p), s2 = scrPt(q);
-
       cctx.globalAlpha = (alpha === undefined ? 1 : alpha) * fogA(ad);
-
       cctx.strokeStyle = color;
-
       cctx.lineWidth = Math.max(minPx === undefined ? 0.6 : minPx, K.f * wM * K.m / ad);
-
       cctx.lineCap = 'round';
-
       cctx.beginPath(); cctx.moveTo(s1[0], s1[1]); cctx.lineTo(s2[0], s2[1]); cctx.stroke();
-
       cctx.globalAlpha = 1;
-
     }
-
     function rectPoly(x, y, w, h, z) { return [[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]]; }
-
     function pill(text, sx, sy, fs, bg, fg, alpha) {
-
       cctx.save();
-
       cctx.globalAlpha = alpha;
-
       cctx.font = `800 ${fs}px "JetBrains Mono", monospace`;
-
       const tw = cctx.measureText(text).width + fs * 0.9, th = fs * 1.6;
-
       roundRect(cctx, sx - tw / 2, sy - th / 2, tw, th, th * 0.3);
-
       cctx.fillStyle = bg; cctx.fill();
-
       cctx.fillStyle = fg; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-
       cctx.fillText(text, sx, sy + 0.5);
-
       cctx.restore();
-
     }
-
     function label3(text, x, y, zM, bg, fg, maxD) {
-
       const c = toCam(x, y, zM * K.m);
-
       if (c.d < K.near * 2 || c.d > maxD * K.m) return;
-
       const s = scrPt(c);
-
       if (s[0] < -80 || s[0] > cW + 80 || s[1] < -40 || s[1] > cH + 40) return;
-
       const fs = Math.max(8, Math.min(15, K.f * 1.1 * K.m / c.d));
-
       pill(text, s[0], s[1], fs, bg, fg, Math.min(1, fogA(c.d) * 1.2));
-
     }
-
-
 
     /* ---- scene pieces ---- */
-
     function drawArch(g) {
-
       const m = K.m, L = g.L;
-
       const half = L.trackLaneW * 0.6, pxx = -g.ty, pyy = g.tx;
-
       const A = [g.x + pxx * half, g.y + pyy * half], B = [g.x - pxx * half, g.y - pyy * half];
-
       const postH = 4.4 * m, topH = 6.0 * m;
-
       const pulse = g.target ? 0.75 + 0.25 * Math.sin(performance.now() / 180) : 0.7;
-
       cctx.save();
-
       if (g.target) { cctx.shadowColor = g.color; cctx.shadowBlur = 14; }
-
       // posts
-
       [A, B].forEach(P => line3([P[0], P[1], 0], [P[0], P[1], topH], g.color, 0.5, pulse, 1.5));
-
       // panel
-
       poly3([[A[0], A[1], postH], [B[0], B[1], postH], [B[0], B[1], topH], [A[0], A[1], topH]],
-
         g.color, '#000000', 1, g.target ? 1 : 0.82);
-
       cctx.restore();
-
       // label on the panel
-
       const cc = toCam(g.x, g.y, (postH + topH) / 2);
-
       if (cc.d > K.near) {
-
         const facing = Math.abs((g.x - K.x) * g.tx + (g.y - K.y) * g.ty) / Math.hypot(g.x - K.x, g.y - K.y);
-
         if (facing > 0.3) {
-
           const s = scrPt(cc), fs = Math.max(6, Math.min(30, K.f * 1.15 * m / cc.d));
-
           cctx.save();
-
           cctx.globalAlpha = Math.min(1, fogA(cc.d) * facing * 1.6);
-
           cctx.fillStyle = '#000'; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-
           cctx.font = `900 ${fs}px "JetBrains Mono", monospace`;
-
           cctx.fillText(g.label, s[0], s[1]);
-
           cctx.restore();
-
         }
-
       }
-
     }
-
-
 
     function drawRunner3D(x, y, t, moving) {
-
       const m = K.m, dx = cam.dx, dy = cam.dy, px = -dy, py = dx;
-
       const ph = moving ? t * 9 : 0;
-
       const bob = moving ? Math.abs(Math.sin(ph)) * 0.07 : 0;
-
       const S = (f, s, z) => { const c = toCam(x + (dx * f + px * s) * m, y + (dy * f + py * s) * m, (z + bob) * m); return { c, s: scrPt(c) }; };
-
       const sc = K.f * m;
-
       const seg = (a, b, wM, col) => {
-
         cctx.strokeStyle = col; cctx.lineWidth = Math.max(1, sc * wM / a.c.d); cctx.lineCap = 'round';
-
         cctx.beginPath(); cctx.moveTo(a.s[0], a.s[1]); cctx.lineTo(b.s[0], b.s[1]); cctx.stroke();
-
       };
-
       // shadow
-
       const sh = [];
-
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; sh.push([x + Math.cos(a) * 0.6 * m, y + Math.sin(a) * 0.6 * m, 0.02 * m]); }
-
       poly3(sh, 'rgba(0,0,0,0.55)', null, 0, 1, true);
 
-
-
       const sw = Math.sin(ph), sw2 = -sw;
-
       const hipL = S(0, -0.13, 0.95), hipR = S(0, 0.13, 0.95);
-
       const footL = S(sw * 0.55, -0.13, Math.max(0, Math.cos(ph)) * 0.32);
-
       const footR = S(sw2 * 0.55, 0.13, Math.max(0, -Math.cos(ph)) * 0.32);
-
       const kneeL = S(sw * 0.3 + 0.12, -0.13, 0.5 + Math.max(0, Math.cos(ph)) * 0.12);
-
       const kneeR = S(sw2 * 0.3 + 0.12, 0.13, 0.5 + Math.max(0, -Math.cos(ph)) * 0.12);
-
       const shL = S(0, -0.24, 1.5), shR = S(0, 0.24, 1.5);
-
       const handL = S(sw2 * 0.45, -0.3, 1.0), handR = S(sw * 0.45, 0.3, 1.0);
-
       const elbL = S(sw2 * 0.2, -0.3, 1.2), elbR = S(sw * 0.2, 0.3, 1.2);
-
       const hip = S(0, 0, 0.95), sho = S(0, 0, 1.5), head = S(0, 0, 1.74);
-
       cctx.save();
-
       cctx.shadowColor = '#f6eb14'; cctx.shadowBlur = 10;
-
       seg(hipL, kneeL, 0.19, '#1c1d22'); seg(kneeL, footL, 0.16, '#d8b48f'); seg(footL, footL, 0.26, '#f4f4f5');
-
       seg(hipR, kneeR, 0.19, '#1c1d22'); seg(kneeR, footR, 0.16, '#d8b48f'); seg(footR, footR, 0.26, '#f4f4f5');
-
       cctx.shadowBlur = 0;
-
       seg(hip, sho, 0.4, '#f6eb14');
-
       seg(shL, elbL, 0.13, '#f6eb14'); seg(elbL, handL, 0.11, '#d8b48f');
-
       seg(shR, elbR, 0.13, '#f6eb14'); seg(elbR, handR, 0.11, '#d8b48f');
-
       cctx.fillStyle = '#2a2420';
-
       cctx.beginPath(); cctx.arc(head.s[0], head.s[1], Math.max(2, sc * 0.16 / head.c.d), 0, Math.PI * 2); cctx.fill();
-
       cctx.restore();
-
     }
 
+    /* ---- selectable chase-view characters ---- */
+    let avatar = 'human';
+    function avH(x, y, bob) {
+      const m = K.m, dx = cam.dx, dy = cam.dy, px = -dy, py = dx, sc = K.f * m;
+      const S = (f, s, z) => { const c = toCam(x + (dx * f + px * s) * m, y + (dy * f + py * s) * m, (z + (bob || 0)) * m); return { c, s: scrPt(c) }; };
+      const seg = (a, b, wM, col) => {
+        cctx.strokeStyle = col; cctx.lineWidth = Math.max(1, sc * wM / a.c.d); cctx.lineCap = 'round';
+        cctx.beginPath(); cctx.moveTo(a.s[0], a.s[1]); cctx.lineTo(b.s[0], b.s[1]); cctx.stroke();
+      };
+      const dot = (a, rM, col) => { cctx.fillStyle = col; cctx.beginPath(); cctx.arc(a.s[0], a.s[1], Math.max(1.5, sc * rM / a.c.d), 0, Math.PI * 2); cctx.fill(); };
+      const ell = (a, rxM, ryM, col, stroke) => {
+        cctx.beginPath(); cctx.ellipse(a.s[0], a.s[1], Math.max(1.5, sc * rxM / a.c.d), Math.max(1.5, sc * ryM / a.c.d), 0, 0, Math.PI * 2);
+        if (col) { cctx.fillStyle = col; cctx.fill(); }
+        if (stroke) { cctx.strokeStyle = stroke; cctx.lineWidth = 1.2; cctx.stroke(); }
+      };
+      const shadow = (rf, rs, a) => {
+        const sh = [];
+        for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2; sh.push([x + (dx * Math.cos(t) * rf + px * Math.sin(t) * rs) * m, y + (dy * Math.cos(t) * rf + py * Math.sin(t) * rs) * m, 0.02 * m]); }
+        poly3(sh, `rgba(0,0,0,${a})`, null, 0, 1, true);
+      };
+      return { S, seg, dot, ell, shadow, sc, m };
+    }
 
+    function drawPotato(x, y, t, moving) {
+      const ph = moving ? t * 5.5 : 0;
+      const h = Math.abs(Math.sin(ph)), air = h * 1.1, sq = 1 - h;         // sq=1 on landing
+      const A = avH(x, y, 0);
+      A.shadow(0.7 - air * 0.15, 0.55 - air * 0.12, 0.5 - air * 0.15);
+      const rx = 0.55 * (1 + 0.22 * sq), ry = 0.72 * (1 - 0.2 * sq);
+      const c = A.S(0, 0, air + ry * 0.95);
+      cctx.save();
+      cctx.translate(c.s[0], c.s[1]); cctx.rotate(Math.sin(ph) * 0.08); cctx.translate(-c.s[0], -c.s[1]);
+      // stubby feet
+      A.ell(A.S(0.05, -0.28, air + 0.05), 0.2, 0.1, '#5b3a1a');
+      A.ell(A.S(0.05, 0.28, air + 0.05), 0.2, 0.1, '#5b3a1a');
+      const g = cctx.createRadialGradient(c.s[0] - 6, c.s[1] - 8, 2, c.s[0], c.s[1], A.sc * 0.8 / c.c.d);
+      g.addColorStop(0, '#d9a05b'); g.addColorStop(1, '#a8702f');
+      A.ell(c, rx, ry, g, '#6b4423');
+      // eyes-spots, sprout
+      A.ell(A.S(0, -0.22, air + ry * 1.25), 0.07, 0.06, '#7a4e22');
+      A.ell(A.S(0, 0.25, air + ry * 0.8), 0.09, 0.07, '#7a4e22');
+      A.ell(A.S(-0.05, 0.05, air + ry * 1.55), 0.06, 0.05, '#7a4e22');
+      A.seg(A.S(0, 0, air + ry * 1.85), A.S(0.05, 0.05, air + ry * 2.25), 0.05, '#4d7c0f');
+      A.ell(A.S(0.05, 0.12, air + ry * 2.3), 0.14, 0.08, '#65a30d');
+      A.ell(A.S(0.05, -0.1, air + ry * 2.2), 0.12, 0.07, '#84cc16');
+      cctx.restore();
+    }
+
+    function drawTortoise(x, y, t, moving) {
+      const ph = moving ? t * 3 : 0;
+      const A = avH(x, y, Math.sin(ph * 2) * 0.03);
+      A.shadow(1.1, 0.85, 0.5);
+      A.seg(A.S(0.55, 0, 0.4), A.S(1.05 + 0.1 * Math.sin(ph), 0, 0.5), 0.3, '#84cc16');   // neck
+      A.dot(A.S(1.2 + 0.1 * Math.sin(ph), 0, 0.52), 0.26, '#a3e635');                      // head
+      A.dot(A.S(1.34 + 0.1 * Math.sin(ph), -0.12, 0.6), 0.04, '#111');
+      A.dot(A.S(1.34 + 0.1 * Math.sin(ph), 0.12, 0.6), 0.04, '#111');
+      [[0.6, -1, 0], [0.6, 1, Math.PI], [-0.6, -1, Math.PI], [-0.6, 1, 0]].forEach(l => {
+        const sw = Math.sin(ph + l[2]) * 0.28;
+        A.seg(A.S(l[0], l[1] * 0.55, 0.32), A.S(l[0] + sw, l[1] * 0.85, 0.06), 0.3, '#65a30d');
+        A.dot(A.S(l[0] + sw, l[1] * 0.85, 0.06), 0.17, '#4d7c0f');
+      });
+      A.seg(A.S(-0.95, 0, 0.22), A.S(-1.3, 0, 0.12), 0.12, '#65a30d');                       // tail
+      const c = A.S(0, 0, 0.55);
+      A.ell(A.S(0, 0, 0.42), 1.02, 0.7, '#d6c98a', '#7c7437');                              // underside rim
+      const g = cctx.createRadialGradient(c.s[0] - 8, c.s[1] - 10, 3, c.s[0], c.s[1], A.sc * 1.0 / c.c.d);
+      g.addColorStop(0, '#22803f'); g.addColorStop(1, '#14532d');
+      A.ell(c, 0.95, 0.66, g, '#0b3b1d');                                                    // shell
+      [[0, 0], [0.42, 0], [-0.42, 0], [0, -0.48], [0, 0.48]].forEach(p => {
+        A.ell(A.S(p[0], p[1], 0.95 - 0.28 * (p[0] * p[0] + p[1] * p[1])), 0.24, 0.17, null, 'rgba(134,239,172,0.7)');
+      });
+    }
+
+    function drawRempit(x, y, t, moving) {
+      const A = avH(x, y, moving ? Math.sin(t * 45) * 0.015 : 0);
+      A.shadow(1.6, 0.5, 0.55);
+      const wheel = f => { A.seg(A.S(f, 0, 0.1), A.S(f, 0, 0.82), 0.2, '#0b0b0c'); A.seg(A.S(f, 0, 0.2), A.S(f, 0, 0.72), 0.07, '#9ca3af'); };
+      wheel(0.85);                                                                             // front wheel
+      A.seg(A.S(0.8, 0, 0.8), A.S(0.88, 0, 0.35), 0.1, '#9ca3af');                             // fork
+      A.seg(A.S(0.75, -0.42, 1.0), A.S(0.75, 0.42, 1.0), 0.07, '#111');                        // bars
+      A.seg(A.S(-0.7, 0, 0.55), A.S(0.75, 0, 0.72), 0.36, '#dc2626');                          // frame
+      A.seg(A.S(0.15, 0, 0.9), A.S(0.65, 0, 0.88), 0.32, '#ef4444');                           // tank
+      A.seg(A.S(-0.6, 0, 0.92), A.S(0.1, 0, 0.94), 0.34, '#18181b');                           // seat
+      wheel(-0.8);                                                                             // rear wheel
+      // rider, superman pose: flat along the bike, arms forward, legs back
+      const hip = A.S(-0.3, 0, 1.12), sho = A.S(0.5, 0, 1.22);
+      A.seg(hip, sho, 0.4, '#f6eb14');
+      A.seg(A.S(0.5, -0.22, 1.2), A.S(1.5, -0.38, 1.16), 0.13, '#f6eb14');
+      A.seg(A.S(0.5, 0.22, 1.2), A.S(1.5, 0.38, 1.16), 0.13, '#f6eb14');
+      A.dot(A.S(1.55, -0.38, 1.16), 0.09, '#d8b48f'); A.dot(A.S(1.55, 0.38, 1.16), 0.09, '#d8b48f');
+      const hd = A.S(0.88, 0, 1.3);
+      A.dot(hd, 0.23, '#111827'); A.seg(A.S(0.8, 0, 1.45), A.S(1.0, 0, 1.4), 0.07, '#f6eb14');  // helmet + stripe
+      A.seg(A.S(-0.3, -0.14, 1.12), A.S(-1.35, -0.2, 1.3), 0.19, '#1e3a8a');                   // legs
+      A.seg(A.S(-0.3, 0.14, 1.12), A.S(-1.35, 0.2, 1.3), 0.19, '#1e3a8a');
+      A.dot(A.S(-1.4, -0.2, 1.32), 0.12, '#f4f4f5'); A.dot(A.S(-1.4, 0.2, 1.32), 0.12, '#f4f4f5');
+      // tail light + exhaust smoke
+      cctx.save(); cctx.shadowColor = '#ef4444'; cctx.shadowBlur = 12;
+      A.dot(A.S(-1.05, 0, 0.75), 0.07, '#ff3b30'); cctx.restore();
+      A.seg(A.S(-0.9, 0.3, 0.35), A.S(-1.5, 0.32, 0.45), 0.12, '#9ca3af');
+      if (moving) for (let i = 0; i < 4; i++) {
+        const k = ((t * 1.6 + i * 0.25) % 1);
+        cctx.globalAlpha = 0.35 * (1 - k);
+        A.dot(A.S(-1.6 - k * 2.2, 0.32, 0.5 + k * 0.5), 0.1 + k * 0.25, '#d4d4d8');
+        cctx.globalAlpha = 1;
+      }
+    }
+
+    function drawAvatar(x, y, t, moving) {
+      if (avatar === 'potato') return drawPotato(x, y, t, moving);
+      if (avatar === 'tortoise') return drawTortoise(x, y, t, moving);
+      if (avatar === 'rempit') return drawRempit(x, y, t, moving);
+      return drawRunner3D(x, y, t, moving);
+    }
+
+    const avatarPicker = document.getElementById('avatarPicker');
+    const AV_STYLE_ON = 'px-1.5 py-1 rounded-md text-[10px] font-mono font-bold border bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40';
+    const AV_STYLE_OFF = 'px-1.5 py-1 rounded-md text-[10px] font-mono font-bold border bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800';
+    function refreshAvatarButtons() {
+      avatarPicker.querySelectorAll('button').forEach(b => { b.className = b.dataset.av === avatar ? AV_STYLE_ON : AV_STYLE_OFF; });
+    }
+    avatarPicker.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { avatar = b.dataset.av; refreshAvatarButtons(); }));
+    refreshAvatarButtons();
 
     function render3D() {
-
       ensureTrack();
-
       const L = getBlueprintLayout();
-
       const m = L.trackLaneW / 4;
-
       const rp = getRunnerPosition();
-
       const now = performance.now();
-
       const dt = Math.min(0.1, Math.max(0.001, (now - (cam.t || now - 16)) / 1000));
-
       cam.t = now;
 
-
-
       // ---- heading ----
-
       let hx = cam.dx, hy = cam.dy;
-
       let snap = !cam.init;
-
       if (phase === 'TRACK') {
-
         const a = getTrackPoint(trackS).angle; hx = Math.cos(a); hy = Math.sin(a);
-
       } else {
-
         const vx = rp.x - cam.lx, vy = rp.y - cam.ly, d = Math.hypot(vx, vy);
-
         if (d > m * 30) snap = true;
-
         if (d > 0.02) { hx = vx / d; hy = vy / d; if (playDirection < 0) { hx = -hx; hy = -hy; } }
-
       }
-
       cam.lx = rp.x; cam.ly = rp.y;
-
       if (Math.hypot(rp.x - (cam.px === undefined ? rp.x : cam.px), rp.y - (cam.py === undefined ? rp.y : cam.py)) > m * 30) snap = true;
-
       cam.px = rp.x; cam.py = rp.y;
-
       if (snap) { cam.dx = hx; cam.dy = hy; cam.init = true; }
-
       else {
-
         const k = 1 - Math.exp(-dt * 5);
-
         let nx = cam.dx + (hx - cam.dx) * k, ny = cam.dy + (hy - cam.dy) * k;
-
         if (nx * hx + ny * hy < -0.9) { nx = hx; ny = hy; }
-
         const nl = Math.hypot(nx, ny) || 1; cam.dx = nx / nl; cam.dy = ny / nl;
-
       }
-
-
 
       // ---- camera ----
-
       K.m = m; K.dx = cam.dx; K.dy = cam.dy;
-
       K.x = rp.x - cam.dx * 9 * m; K.y = rp.y - cam.dy * 9 * m; K.z = 4.6 * m;
-
       const pitch = Math.atan2(K.z - 0.8 * m, 9 * m + 16 * m);
-
       K.cp = Math.cos(pitch); K.sp = Math.sin(pitch);
-
       K.f = Math.min(cW, cH * 0.75) * 0.9; K.cx = cW / 2; K.cy = cH * 0.40; K.near = 0.3 * m;
 
-
-
       cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
       const g = cctx.createLinearGradient(0, 0, 0, cH);
-
       g.addColorStop(0, '#050506'); g.addColorStop(0.45, '#101116'); g.addColorStop(1, '#0b0b0c');
-
       cctx.fillStyle = g; cctx.fillRect(0, 0, cW, cH);
 
-
-
       // ---- floor ----
-
       const mainW = L.mainHallW, rightH = L.hallH * 0.66;
-
       poly3(rectPoly(L.hallLeft, L.hallTop, mainW, L.hallH, 0), '#14161a', '#34373d', 1, 1, true);
-
       poly3(rectPoly(L.rightHallX, L.hallTop, L.rightHallW, rightH, 0), '#14161a', '#34373d', 1, 1, true);
-
       const step = 6 * m;
-
       for (let x = L.hallLeft + step; x < L.hallLeft + mainW; x += step) line3([x, L.hallTop, 0], [x, L.hallTop + L.hallH, 0], '#ffffff', 0.03, 0.05, 0.5);
-
       for (let y = L.hallTop + step; y < L.hallTop + L.hallH; y += step) line3([L.hallLeft, y, 0], [L.hallLeft + mainW, y, 0], '#ffffff', 0.03, 0.05, 0.5);
-
       for (let x = L.rightHallX + step; x < L.rightHallX + L.rightHallW; x += step) line3([x, L.hallTop, 0], [x, L.hallTop + rightH, 0], '#ffffff', 0.03, 0.05, 0.5);
-
       for (let y = L.hallTop + step; y < L.hallTop + rightH; y += step) line3([L.rightHallX, y, 0], [L.rightHallX + L.rightHallW, y, 0], '#ffffff', 0.03, 0.05, 0.5);
 
-
-
       // roxzone floor
-
       poly3(rectPoly(L.roxLeft, L.roxCorridorTop, L.roxRight - L.roxLeft, L.roxBottom - L.roxCorridorTop, 0.01 * m), 'rgba(40,52,70,0.45)', 'rgba(120,140,170,0.35)', 1, 1);
 
-
-
       // track band
-
       const lw = L.trackLaneW, N = trk.length - 1;
-
       for (let i = 0; i < N; i++) {
-
         const a = trk[i], b = trk[i + 1];
-
         const pa = [-Math.sin(a.a), Math.cos(a.a)], pb = [-Math.sin(b.a), Math.cos(b.a)];
-
         const q = [[a.x + pa[0] * lw / 2, a.y + pa[1] * lw / 2, 0.02 * m], [a.x - pa[0] * lw / 2, a.y - pa[1] * lw / 2, 0.02 * m],
-
                    [b.x - pb[0] * lw / 2, b.y - pb[1] * lw / 2, 0.02 * m], [b.x + pb[0] * lw / 2, b.y + pb[1] * lw / 2, 0.02 * m]];
-
         const col = (i % 2) ? '#4a4e57' : '#454951';
-
         poly3(q, col, col, 0.8, 1);
-
         line3(q[0], q[3], '#e5e7eb', 0.12, 0.55, 0.6);
-
         line3(q[1], q[2], '#e5e7eb', 0.12, 0.55, 0.6);
-
         if (i % 8 < 4) line3([a.x, a.y, 0.03 * m], [b.x, b.y, 0.03 * m], '#f6eb14', 0.1, 0.4, 0.5);
-
       }
-
-
 
       // station platforms
-
       for (let id = 1; id <= 8; id++) {
-
         const r = getStationRect(id);
-
         const cur = id === currentRun;
-
         const col = id === 8 ? '34,211,238' : '246,235,20';
-
         poly3(rectPoly(r.x, r.y, r.w, r.h, 0.03 * m), cur ? `rgba(${col},0.16)` : 'rgba(255,255,255,0.05)',
-
           cur ? `rgba(${col},0.95)` : 'rgba(180,185,195,0.55)', cur ? 2 : 1, 1);
-
         // equipment blocks (low), purely visual
-
         const bw = r.w * 0.5, bh = r.h * 0.5, bx = r.x + r.w * 0.25, by = r.y + r.h * 0.25, bz = 0.9 * m;
-
         const top = rectPoly(bx, by, bw, bh, bz);
-
         const faces = [
-
           [[bx, by, 0], [bx + bw, by, 0], [bx + bw, by, bz], [bx, by, bz]],
-
           [[bx, by + bh, 0], [bx + bw, by + bh, 0], [bx + bw, by + bh, bz], [bx, by + bh, bz]],
-
           [[bx, by, 0], [bx, by + bh, 0], [bx, by + bh, bz], [bx, by, bz]],
-
           [[bx + bw, by, 0], [bx + bw, by + bh, 0], [bx + bw, by + bh, bz], [bx + bw, by, bz]]
-
         ];
-
         const fc = (cx0, cy0) => Math.hypot(cx0 - K.x, cy0 - K.y);
-
         faces.sort((A, B) => fc((B[0][0] + B[1][0]) / 2, (B[0][1] + B[1][1]) / 2) - fc((A[0][0] + A[1][0]) / 2, (A[0][1] + A[1][1]) / 2));
-
         faces.forEach(f => poly3(f, cur ? `rgba(${col},0.32)` : '#2a2d34', 'rgba(0,0,0,0.6)', 1, 1));
-
         poly3(top, cur ? `rgba(${col},0.5)` : '#383c45', 'rgba(0,0,0,0.6)', 1, 1);
-
       }
-
-
 
       // entry / exit floor strips
-
       const gates = [
-
         { key: 'IN', s: S_IN, label: 'IN', color: '#f6eb14', target: targetGateType === 'IN' },
-
         { key: 'OUT', s: S_OUT, label: 'OUT', color: '#f59e0b', target: false },
-
         { key: 'WB', s: S_WALLBALL_IN, label: 'WALL BALL IN', color: '#22d3ee', target: targetGateType === 'WALLBALL_IN' }
-
       ].map(gt => {
-
         const p = getTrackPoint(gt.s);
-
         return Object.assign(gt, { x: p.x, y: p.y, tx: Math.cos(p.angle), ty: Math.sin(p.angle), L });
-
       });
-
       const st8 = getStationRect(8);
-
       const stripW = lw * 0.22;
-
       const strip = (x1, y1, x2, y2, col, a) => {
-
         const ddx = x2 - x1, ddy = y2 - y1, ll = Math.hypot(ddx, ddy) || 1, nx = -ddy / ll * stripW / 2, ny = ddx / ll * stripW / 2;
-
         poly3([[x1 + nx, y1 + ny, 0.04 * m], [x1 - nx, y1 - ny, 0.04 * m], [x2 - nx, y2 - ny, 0.04 * m], [x2 + nx, y2 + ny, 0.04 * m]], col, null, 0, a);
-
       };
-
       gates.forEach(gt => {
-
         const a = gt.target ? 0.55 : 0.22;
-
         if (gt.key === 'IN') strip(gt.x, gt.y, gt.x, L.roxTop + 8, gt.color, a);
-
         if (gt.key === 'OUT') strip(gt.x, L.roxCorridorMidY, gt.x, gt.y, gt.color, a);
-
         if (gt.key === 'WB') strip(gt.x, gt.y, st8.x + 6, gt.y, gt.color, a);
-
       });
-
-
 
       // active roxzone route + trail
-
       if (phase === 'ROX_PATH' && activeWaypoints.length > 1) {
-
         for (let i = 1; i < activeWaypoints.length; i++) {
-
           line3([activeWaypoints[i - 1].x, activeWaypoints[i - 1].y, 0.05 * m], [activeWaypoints[i].x, activeWaypoints[i].y, 0.05 * m], currentRun === 8 ? '#22d3ee' : '#f6eb14', 0.5, 0.3, 1);
-
         }
-
       }
-
       if (showLapPath && lapHistoryTrail.length > 1) {
-
         const from = Math.max(1, lapHistoryTrail.length - 450);
-
         for (let i = from; i < lapHistoryTrail.length; i++) {
-
           const a = lapHistoryTrail[i - 1], b = lapHistoryTrail[i];
-
           if (Math.hypot(b.x - a.x, b.y - a.y) > m * 8) continue;
-
           line3([a.x, a.y, 0.06 * m], [b.x, b.y, 0.06 * m], '#f6eb14', 0.28, 0.5, 1);
-
         }
-
       }
-
-
 
       // walls (translucent)
-
       const wallH = 7 * m;
-
       const wallRect = (x, y, w, h) => {
-
         const c = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-
         for (let i = 0; i < 4; i++) {
-
           const a = c[i], b = c[(i + 1) % 4];
-
           poly3([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], wallH], [a[0], a[1], wallH]], 'rgba(90,96,108,0.20)', null, 0, 1);
-
           line3([a[0], a[1], wallH], [b[0], b[1], wallH], '#6b7280', 0.1, 0.8, 1);
-
         }
-
       };
-
       wallRect(L.hallLeft, L.hallTop, mainW, L.hallH);
-
       wallRect(L.rightHallX, L.hallTop, L.rightHallW, rightH);
 
-
-
       // ---- sorted objects: gates, start arch, runner ----
-
       const objs = [];
-
       gates.forEach(gt => objs.push({ d: Math.hypot(gt.x - K.x, gt.y - K.y), draw: () => drawArch(gt) }));
-
       const stX = L.hallLeft + L.leftStripW * 0.52, stY = L.trackBottom;
-
       const startG = { x: stX, y: stY, tx: 1, ty: 0, label: 'START', color: '#60a5fa', target: false, L };
-
       objs.push({ d: Math.hypot(stX - K.x, stY - K.y), draw: () => drawArch(startG) });
-
-      objs.push({ d: Math.hypot(rp.x - K.x, rp.y - K.y), draw: () => drawRunner3D(rp.x, rp.y, now / 1000, isPlaying && phase !== 'FINISHED') });
-
+      objs.push({ d: Math.hypot(rp.x - K.x, rp.y - K.y), draw: () => drawAvatar(rp.x, rp.y, now / 1000, isPlaying && phase !== 'FINISHED') });
       objs.sort((a, b) => b.d - a.d).forEach(o => o.draw());
 
-
-
       // ---- billboard labels ----
-
       for (let id = 1; id <= 8; id++) {
-
         const r = getStationRect(id), cur = id === currentRun;
-
         label3(STATIONS[id - 1].short, r.x + r.w / 2, r.y + r.h / 2, 2.6,
-
           cur ? (id === 8 ? '#22d3ee' : '#f6eb14') : 'rgba(24,25,29,0.85)', cur ? '#000' : '#d4d4d8', 70);
-
       }
-
       gatePopups.forEach(p => {
-
         const prog = 1 - p.life / p.maxLife, al = Math.min(1, (p.life / p.maxLife) * 1.6);
-
         const c = toCam(p.x, p.y, (7.2 + prog * 3) * m);
-
         if (c.d < K.near) return;
-
         const s = scrPt(c);
-
         pill(p.text, s[0], s[1], 12, p.styleType === 'ENTER' ? '#10b981' : p.styleType === 'PASS' ? '#f6eb14' : '#27272a',
-
           p.styleType === 'IGNORE' ? '#e4e4e7' : '#000', al);
-
       });
 
-
-
       // ---- HUD ----
-
       cctx.save();
-
       cctx.font = '800 11px "JetBrains Mono", monospace';
-
       const title = `RUN ${currentRun} • ${STATIONS[currentRun - 1].short}`;
-
       let sub = '';
-
       if (phase === 'TRACK') {
-
         const tS = targetGateType === 'IN' ? S_IN : S_WALLBALL_IN;
-
         const dm = (((mapFrac(tS) - mapFrac(trackS)) % 1) + 1) % 1 * LAP_M;
-
         sub = `${targetGateType === 'IN' ? "'IN'" : "'WALL BALL IN'"} in ${Math.round(dm)} m • sighting ${sightingsCount}/${requiredSightings}`;
-
       } else if (phase === 'START_TUNNEL') sub = 'Redbull start tunnel';
-
       else if (phase === 'ROX_PATH') sub = currentSubLabel || 'Roxzone';
-
       else sub = 'Finish!';
-
       const w1 = Math.max(cctx.measureText(title).width, cctx.measureText(sub).width) + 16;
-
       roundRect(cctx, 8, 8, w1, 38, 8);
-
       cctx.fillStyle = 'rgba(0,0,0,0.62)'; cctx.fill();
-
       cctx.textAlign = 'left'; cctx.textBaseline = 'middle';
-
       cctx.fillStyle = '#f6eb14'; cctx.fillText(title, 16, 21);
-
       cctx.fillStyle = '#e4e4e7'; cctx.font = '600 10px "JetBrains Mono", monospace'; cctx.fillText(sub, 16, 36);
 
-
-
       // minimap (top-right)
-
       const mmW = 104, mmH = Math.round(mmW * L.hallH / (L.hallW)) + 0, mx0 = cW - mmW - 8, my0 = 8;
-
       const sx = mmW / L.hallW, sy = mmH / L.hallH;
-
       const mp = (x, y) => [mx0 + (x - L.hallLeft) * sx, my0 + (y - L.hallTop) * sy];
-
       roundRect(cctx, mx0 - 4, my0 - 4, mmW + 8, mmH + 8, 6);
-
       cctx.fillStyle = 'rgba(0,0,0,0.62)'; cctx.fill();
-
       cctx.strokeStyle = '#9ca3af'; cctx.lineWidth = 1.5; cctx.beginPath();
-
       trk.forEach((p, i) => { const q = mp(p.x, p.y); i ? cctx.lineTo(q[0], q[1]) : cctx.moveTo(q[0], q[1]); });
-
       cctx.stroke();
-
       gates.forEach(gt => { const q = mp(gt.x, gt.y); cctx.fillStyle = gt.color; cctx.fillRect(q[0] - 2, q[1] - 2, 4, 4); });
-
       const rq = mp(rp.x, rp.y);
-
       cctx.translate(rq[0], rq[1]); cctx.rotate(Math.atan2(cam.dy, cam.dx));
-
       cctx.fillStyle = '#10b981'; cctx.beginPath(); cctx.moveTo(5, 0); cctx.lineTo(-3.5, 3.5); cctx.lineTo(-3.5, -3.5); cctx.closePath(); cctx.fill();
-
       cctx.restore();
-
     }
-
-
 
     window.onload = function () {
       renderBreakdown();
