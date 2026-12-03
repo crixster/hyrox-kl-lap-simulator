@@ -291,6 +291,47 @@
         <p id="bdNote" class="text-[10px] leading-relaxed text-zinc-500"></p>
       </div>
     </section>
+    <!-- Race Planner (target pace & finish time) -->
+    <section id="plannerCard" class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Race Planner (pace &amp; time)</h2>
+        <button id="togglePlannerBtn" class="px-2 py-1 rounded-md text-[10px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-300 border-zinc-700 hover:text-white">Hide planner</button>
+      </div>
+      <div id="plannerBody" class="mt-2.5 space-y-3">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] font-mono text-zinc-400">
+          <label class="flex items-center gap-1.5">All runs /km <input id="plAllPace"></label>
+          <button id="plApplyAll" class="px-2 py-1 rounded-md font-bold border bg-zinc-900 text-zinc-300 border-zinc-700 hover:text-white">Apply</button>
+          <label class="flex items-center gap-1.5">Roxzone /km <input id="plRoxPace"></label>
+          <button id="plReset" class="px-2 py-1 rounded-md font-bold border bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-white">Reset</button>
+        </div>
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full text-[10px] font-mono text-zinc-200">
+            <thead><tr class="border-b border-zinc-800 text-zinc-400 font-semibold">
+              <th class="px-1 py-1 text-left">Run &rarr; Stn</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">OUT&rarr;IN m</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">Pace /km</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">Run time</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">Reach IN</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">Rox</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">Stn target</th>
+              <th class="px-1 py-1 text-right whitespace-nowrap">Leave OUT</th>
+            </tr></thead>
+            <tbody id="plBody"></tbody>
+          </table>
+        </div>
+        <div class="rounded-xl bg-black/60 border border-zinc-800 p-3">
+          <div class="text-[9px] font-mono uppercase tracking-wider text-zinc-400">Estimated target finish time</div>
+          <div id="plFinish" class="text-2xl font-extrabold font-mono text-hyrox-yellow leading-tight">0:00</div>
+          <div class="mt-1 grid grid-cols-2 gap-x-3 text-[10px] font-mono text-zinc-400">
+            <span>Running: <b id="plSumRun" class="text-zinc-200"></b></span>
+            <span>Avg run pace: <b id="plAvgPace" class="text-zinc-200"></b></span>
+            <span>Roxzone: <b id="plSumRox" class="text-zinc-200"></b></span>
+            <span>Stations: <b id="plSumStn" class="text-zinc-200"></b></span>
+          </div>
+        </div>
+        <p class="text-[10px] leading-relaxed text-zinc-500">Type times as mm:ss (e.g. 5:30). <b>Run time</b> = how long you have from leaving a station's OUT to reach the next IN. <b>Reach IN</b> and <b>Leave OUT</b> are race-clock times. Roxzone time = IN&rarr;entry + exit&rarr;OUT at the roxzone pace; station target = your workout time. Values are saved in this browser. Starting values are placeholders, so set your own.</p>
+      </div>
+    </section>
   </main>
 
   <!-- Bottom Control Bar: Run Selector + Playback & Speed -->
@@ -481,10 +522,17 @@
       if (!stateHistory.length) { playDirection = 1; isPlaying = false; updatePlayButtons(); updateReverseBtn(); }
     }
     let followRunner = true, followPausedUntil = 0;
-    ['wheel', 'touchmove'].forEach(ev => window.addEventListener(ev, () => { followPausedUntil = performance.now() + 2500; }, { passive: true }));
+    ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, () => { followPausedUntil = performance.now() + 6000; }, { passive: true }));
     function followStep() {
       if (chaseOn) return;
       if (!followRunner || !isPlaying || performance.now() < followPausedUntil) return;
+      // Only auto-follow while the map is actually on screen, so scrolling down to the tables/planner isn't undone
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      const wr = wrapper.getBoundingClientRect();
+      const topEdge = document.querySelector('header').offsetHeight;
+      const botEdge = window.innerHeight - document.querySelector('footer').offsetHeight;
+      if (wr.bottom < topEdge + 40 || wr.top > botEdge - 40) return;
       const p = getRunnerPosition();
       const y = wrapper.getBoundingClientRect().top + p.x;      // rotated map: logical x -> page y
       const lo = document.querySelector('header').offsetHeight + 70;
@@ -2569,8 +2617,116 @@
       cctx.restore();
     }
 
+    /* =====================================================================
+     * RACE PLANNER: target pace per run (OUT -> next IN), roxzone pace,
+     * target time per station, and the estimated finish time.
+     * ===================================================================== */
+    const PLAN_KEY = 'hyroxPlannerV1';
+    const PLAN_DEFAULT = { runPace: [330, 330, 330, 330, 330, 330, 330, 330], roxPace: 390, stn: [270, 180, 210, 270, 270, 120, 240, 300] };
+    const PLAN_STN_NAMES = ['SkiErg', 'Sled Push', 'Sled Pull', 'Burpee BJ', 'Rowing', 'Farmers', 'Lunges', 'Wall Balls'];
+    function loadPlan() {
+      try {
+        const j = JSON.parse(localStorage.getItem(PLAN_KEY));
+        if (j && j.runPace && j.runPace.length === 8 && j.stn && j.stn.length === 8 && j.roxPace > 0) return j;
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(PLAN_DEFAULT));
+    }
+    function savePlan() { try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch (e) {} }
+    let plan = loadPlan();
+
+    const fmtT = sec => {
+      sec = Math.round(sec);
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+      return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
+    };
+    // "5:30" -> 330, "5" -> 300 (minutes), "1:05:00" -> 3900; null if invalid
+    const parseT = str => {
+      str = String(str).trim().replace(/[.,;]/g, ':');
+      if (!str) return null;
+      const p = str.split(':').map(Number);
+      if (p.length > 3 || p.some(n => !isFinite(n) || n < 0)) return null;
+      if (p.length === 1) return p[0] * 60;
+      return p.reduce((a, n) => a * 60 + n, 0);
+    };
+
+    const PI_CLS = 'w-[50px] bg-black/60 border border-zinc-700 rounded px-1 py-0.5 text-right text-[10px] font-mono text-zinc-100 outline-none focus:border-hyrox-yellow';
+    function bindTime(el, get, set, minSec) {
+      const commit = () => {
+        const v = parseT(el.value);
+        if (v === null || v < minSec) { el.classList.add('border-red-500'); return false; }
+        el.classList.remove('border-red-500');
+        set(v); savePlan(); updatePlanner(); return true;
+      };
+      el.addEventListener('input', commit);
+      el.addEventListener('blur', () => { if (!commit()) el.value = fmtT(get()); else el.value = fmtT(get()); el.classList.remove('border-red-500'); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+    }
+
+    function renderPlanner() {
+      const rows = [];
+      for (let r = 1; r <= 8; r++) {
+        rows.push(`<tr class="border-b border-zinc-900">
+          <td class="px-1 py-1 text-left whitespace-nowrap"><span class="text-hyrox-yellow font-bold">${r}</span> <span class="text-zinc-500">${PLAN_STN_NAMES[r - 1]}</span></td>
+          <td class="px-1 py-1 text-right">${fmM(runTotalM(r))}</td>
+          <td class="px-1 py-1 text-right"><input id="plPace${r}" class="${PI_CLS}" inputmode="numeric" value="${fmtT(plan.runPace[r - 1])}"></td>
+          <td id="plRun${r}" class="px-1 py-1 text-right font-bold"></td>
+          <td id="plIn${r}" class="px-1 py-1 text-right text-emerald-300"></td>
+          <td id="plRox${r}" class="px-1 py-1 text-right text-zinc-400"></td>
+          <td class="px-1 py-1 text-right"><input id="plStn${r}" class="${PI_CLS}" inputmode="numeric" value="${fmtT(plan.stn[r - 1])}"></td>
+          <td id="plOut${r}" class="px-1 py-1 text-right text-amber-300 font-bold"></td></tr>`);
+      }
+      document.getElementById('plBody').innerHTML = rows.join('');
+      for (let r = 1; r <= 8; r++) {
+        bindTime(document.getElementById('plPace' + r), () => plan.runPace[r - 1], v => { plan.runPace[r - 1] = v; }, 60);
+        bindTime(document.getElementById('plStn' + r), () => plan.stn[r - 1], v => { plan.stn[r - 1] = v; }, 0);
+      }
+      const rp = document.getElementById('plRoxPace'), ap = document.getElementById('plAllPace');
+      rp.className = PI_CLS; ap.className = PI_CLS;
+      rp.value = fmtT(plan.roxPace); ap.value = fmtT(plan.runPace[1]);
+      bindTime(rp, () => plan.roxPace, v => { plan.roxPace = v; }, 60);
+      document.getElementById('plApplyAll').addEventListener('click', () => {
+        const v = parseT(ap.value);
+        if (v === null || v < 60) { ap.classList.add('border-red-500'); return; }
+        ap.classList.remove('border-red-500');
+        plan.runPace = plan.runPace.map(() => v);
+        for (let r = 1; r <= 8; r++) document.getElementById('plPace' + r).value = fmtT(v);
+        savePlan(); updatePlanner();
+      });
+      document.getElementById('plReset').addEventListener('click', () => {
+        plan = JSON.parse(JSON.stringify(PLAN_DEFAULT)); savePlan(); renderPlanner();
+      });
+      document.getElementById('togglePlannerBtn').addEventListener('click', e => {
+        const hidden = document.getElementById('plannerBody').classList.toggle('hidden');
+        e.currentTarget.textContent = hidden ? 'Show planner' : 'Hide planner';
+      });
+      updatePlanner();
+    }
+
+    function updatePlanner() {
+      let cum = 0, tRunSum = 0, tRoxSum = 0, tStnSum = 0, runKm = 0, roxKm = 0;
+      for (let r = 1; r <= 8; r++) {
+        const tRun = runTotalM(r) / 1000 * plan.runPace[r - 1];
+        const tRox = roxTotalM(r) / 1000 * plan.roxPace;
+        const tStn = plan.stn[r - 1];
+        cum += tRun;
+        document.getElementById('plRun' + r).textContent = fmtT(tRun);
+        document.getElementById('plIn' + r).textContent = fmtT(cum);
+        cum += tRox + tStn;
+        document.getElementById('plRox' + r).textContent = r <= 7 ? fmtT(tRox) : '—';
+        document.getElementById('plOut' + r).textContent = fmtT(cum);
+        tRunSum += tRun; tRoxSum += tRox; tStnSum += tStn;
+        runKm += runTotalM(r) / 1000; roxKm += roxTotalM(r) / 1000;
+      }
+      document.getElementById('plFinish').textContent = fmtT(cum);
+      document.getElementById('plSumRun').textContent = fmtT(tRunSum);
+      document.getElementById('plSumRox').textContent = fmtT(tRoxSum);
+      document.getElementById('plSumStn').textContent = fmtT(tStnSum);
+      document.getElementById('plAvgPace').textContent = fmtT(tRunSum / runKm) + ' /km';
+    }
+
     window.onload = function () {
       renderBreakdown();
+      renderPlanner();
       applyLogMenuVisibility();
       resizeCanvas();
       setupRun(1, true);
