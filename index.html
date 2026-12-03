@@ -94,7 +94,7 @@
           RUN 1
         </div>
         <div class="text-[11px] font-medium text-zinc-200 leading-snug">
-          <span id="ruleText">Start at <strong class="text-hyrox-yellow">REDBULL START TUNNEL</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">3rd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.</span>
+          <span id="ruleText"><strong class="text-white">Run 1</strong>, Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="text-white">2nd</strong> time you see the <span class="font-mono text-hyrox-yellow">'IN'</span>.</span>
         </div>
       </div>
       <!-- Live Distance Tracker (always visible) -->
@@ -226,10 +226,10 @@
             <div id="cardRule1" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
               <div class="flex items-center justify-between font-bold text-white mb-0.5 gap-2">
                 <span>RUN 1 (RedBull Start Tunnel)</span>
-                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-hyrox-yellow/20 text-hyrox-yellow shrink-0">3rd 'IN'</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-hyrox-yellow/20 text-hyrox-yellow shrink-0">2nd 'IN'</span>
               </div>
               <p class="text-zinc-400 leading-relaxed">
-                Start at <span class="text-hyrox-yellow font-semibold">REDBULL START TUNNEL</span> → East → North → West. Pass <span class="text-hyrox-yellow font-semibold">'IN'</span> (#1, #2), run 2 full loops, enter <strong class="text-white">'IN' (↓↓) on #3</strong> → Roxzone → Station 01 → exit <strong class="text-white">'OUT'</strong>.
+                Start at <span class="text-hyrox-yellow font-semibold">REDBULL START TUNNEL</span> → East → North → West. Pass <span class="text-hyrox-yellow font-semibold">'IN'</span> (#1), run 1 full loop, enter <strong class="text-white">'IN' (↓↓) on #2</strong> → Roxzone → Station 01 → exit <strong class="text-white">'OUT'</strong>.
               </p>
             </div>
 
@@ -246,10 +246,10 @@
             <div id="cardRule8" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
               <div class="flex items-center justify-between font-bold text-white mb-0.5 gap-2">
                 <span>RUN 8 (Final Run to 08 Wall Balls)</span>
-                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 shrink-0">3rd 'Wall Ball IN'</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 shrink-0">2nd 'Wall Ball IN'</span>
               </div>
               <p class="text-zinc-400 leading-relaxed">
-                Exit <span class="text-hyrox-yellow font-semibold">'OUT'</span>, ignore regular <span class="text-zinc-300">'IN'</span>, pass <span class="text-cyan-400 font-semibold">'WALL BALL IN' (→)</span> (#1, #2), run 2 laps, enter <strong class="text-white">08 WALL BALLS on #3</strong> → <span class="text-hyrox-yellow font-semibold">FINISH</span>!
+                Exit <span class="text-hyrox-yellow font-semibold">'OUT'</span>, ignore regular <span class="text-zinc-300">'IN'</span>, pass <span class="text-cyan-400 font-semibold">'WALL BALL IN' (→)</span> (#1), run 1 lap, enter <strong class="text-white">08 WALL BALLS on #2</strong> → <span class="text-hyrox-yellow font-semibold">FINISH</span>!
               </p>
             </div>
           </div>
@@ -290,7 +290,7 @@
     <div class="max-w-[480px] mx-auto px-2.5 py-2.5 flex flex-col items-center justify-between gap-2.5">
       
       <!-- Run Selector Pills -->
-      <div class="w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div class="w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:flex-wrap md:overflow-visible" id="runPills">
         <button data-mode="full" class="run-btn px-2.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-700 shrink-0">
           ▶ Full Race (1–8)
         </button>
@@ -374,12 +374,28 @@
     /* ---- Map-calibrated distance model (metres) ----
      * The canvas loop has a different aspect ratio from the real map, so the S_* values above only
      * place the gates visually. Distances use the real-map proportions below (measured on the venue
-     * map, scaled so the 8 runs = 8.0 km (8 x 1 km); with roxzone the race is ~8.94 km). Canvas s is converted to map position with mapFrac(). */
-    const LAP_M = 374.37;
-    const START_TO_IN_M = 200.72;   // Redbull tunnel mouth -> IN
-    const OUT_TO_IN_M = 262.86;     // OUT -> IN
-    const OUT_TO_WB_M = 232.15;     // OUT -> Wall Ball entry
-    const ROX_M = { 1:[21.9,122.8], 2:[11.4,90.0], 3:[15.2,87.4], 4:[73.7,74.4], 5:[90.7,75.5], 6:[112.5,27.7], 7:[129.9,11.0] };
+     * map, calibrated so the full race = TARGET_TOTAL_M; runs 1 & 8 take 1 lap, runs 2-7 take 2). Canvas s is converted to map position with mapFrac(). */
+    // Raw map measurements, then one uniform calibration factor so the whole race
+    // (running + roxzone, excluding station workouts) comes to TARGET_TOTAL_M.
+    const TARGET_TOTAL_M = 8700;
+    const RAW_LAP = 374.37, RAW_START_TO_IN = 200.72, RAW_OUT_TO_IN = 262.86, RAW_OUT_TO_WB = 232.15;
+    const RAW_ROX = { 1:[21.9,122.8], 2:[11.4,90.0], 3:[15.2,87.4], 4:[73.7,74.4], 5:[90.7,75.5], 6:[112.5,27.7], 7:[129.9,11.0] };
+    const RAW_TOTAL = (() => {
+      let t = 0;
+      for (let r = 1; r <= 8; r++) {
+        const first = r === 1 ? RAW_START_TO_IN : r === 8 ? RAW_OUT_TO_WB : RAW_OUT_TO_IN;
+        t += first + (r === 1 || r === 8 ? 1 : 2) * RAW_LAP;
+        if (r <= 7) t += RAW_ROX[r][0] + RAW_ROX[r][1];
+      }
+      return t;
+    })();
+    const CALIB = TARGET_TOTAL_M / RAW_TOTAL;
+    const LAP_M = RAW_LAP * CALIB;
+    const START_TO_IN_M = RAW_START_TO_IN * CALIB;   // Redbull tunnel mouth -> IN
+    const OUT_TO_IN_M = RAW_OUT_TO_IN * CALIB;       // OUT -> IN
+    const OUT_TO_WB_M = RAW_OUT_TO_WB * CALIB;       // OUT -> Wall Ball entry
+    const ROX_M = {};
+    for (const k in RAW_ROX) ROX_M[k] = [RAW_ROX[k][0] * CALIB, RAW_ROX[k][1] * CALIB];
     const MAP_S_OUT = 1 - OUT_TO_IN_M / LAP_M;
     const MAP_S_START = 1 - START_TO_IN_M / LAP_M;
     const MAP_S_WB = MAP_S_OUT + OUT_TO_WB_M / LAP_M;
@@ -397,7 +413,7 @@
     }
     const roxTotalM = k => (k <= 7 ? ROX_M[k][0] + ROX_M[k][1] : 0);
     const runFirstLegM = r => (r === 1 ? START_TO_IN_M : r === 8 ? OUT_TO_WB_M : OUT_TO_IN_M);
-    const runLapsN = r => 2;   // every run enters on the 3rd sighting = first leg + 2 laps
+    const runLapsN = r => (r === 1 || r === 8 ? 1 : 2);   // runs 1 & 8 enter on the 2nd sighting (first leg + 1 lap); runs 2-7 on the 3rd (first leg + 2 laps)
     const runTotalM = r => runFirstLegM(r) + runLapsN(r) * LAP_M;
     const raceBaseM = k => { let t = 0; for (let j = 1; j < k; j++) t += runTotalM(j) + roxTotalM(j); return t; };
     const RACE_TOTAL_M = raceBaseM(9);
@@ -1015,7 +1031,7 @@
 
       if (runNum === 1) {
         targetGateType = 'IN';
-        requiredSightings = 3;
+        requiredSightings = 2;
         phase = 'START_TUNNEL';
         trackS = S_START_MERGE;
       } else if (runNum >= 2 && runNum <= 7) {
@@ -1025,7 +1041,7 @@
         trackS = S_OUT;
       } else {
         targetGateType = 'WALLBALL_IN';
-        requiredSightings = 3;
+        requiredSightings = 2;
         phase = 'TRACK';
         trackS = S_OUT;
       }
@@ -1037,11 +1053,11 @@
         eventLog.innerHTML = '';
       }
       if (runNum === 1) {
-        logEvent(`Start at REDBULL START TUNNEL. Count 'IN' sightings: need #3.`, 'text-hyrox-yellow');
+        logEvent(`Start at REDBULL START TUNNEL. Count 'IN' sightings: need #2.`, 'text-hyrox-yellow');
       } else if (runNum <= 7) {
         logEvent(`Continuing West from 'OUT' (0 sightings). Count 'IN' sightings: need #3.`, 'text-amber-300');
       } else {
-        logEvent(`Continuing West from 'OUT' (0 sightings). Need 3rd 'Wall Ball IN'.`, 'text-cyan-400');
+        logEvent(`Continuing West from 'OUT' (0 sightings). Need 2nd 'Wall Ball IN'.`, 'text-cyan-400');
       }
 
       if (autoStart) {
@@ -1063,15 +1079,15 @@
         (currentRun === 8 ? 'bg-cyan-500/10 border-cyan-400/50 shadow-lg' : 'bg-zinc-900/50 border-zinc-800 opacity-60');
 
       if (currentRun === 1) {
-        ruleText.innerHTML = `Start at <strong class="text-hyrox-yellow">REDBULL START TUNNEL</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">3rd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
+        ruleText.innerHTML = `<strong class="text-white">Run 1</strong>, Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="text-white">2nd</strong> time you see the <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
         hudTargetGate.textContent = `'IN' ARCH (↓↓)`;
         hudTargetGate.className = 'text-[11px] font-extrabold text-hyrox-yellow font-mono';
       } else if (currentRun <= 7) {
-        ruleText.innerHTML = `Run ${currentRun}: Exit <strong class="text-hyrox-yellow">'OUT'</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">3rd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
+        ruleText.innerHTML = `<strong class="text-white">Run 2 to 7</strong>, Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="text-white">3rd</strong> time you see the <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
         hudTargetGate.textContent = `'IN' ARCH (↓↓)`;
         hudTargetGate.className = 'text-[11px] font-extrabold text-hyrox-yellow font-mono';
       } else {
-        ruleText.innerHTML = `Run 8: Exit <strong class="text-hyrox-yellow">'OUT'</strong> → Go <strong class="text-cyan-400">IN</strong> the <strong class="underline decoration-cyan-400/60">3rd time</strong> you see <span class="font-mono text-cyan-400">'Wall Ball IN'</span>.`;
+        ruleText.innerHTML = `<strong class="text-white">Run 8</strong>, Go <strong class="text-cyan-400">IN</strong> the <strong class="text-white">2nd</strong> time you see the <span class="font-mono text-cyan-400">'Wall Ball IN'</span>.`;
         hudTargetGate.textContent = `'WALL BALL IN' (→)`;
         hudTargetGate.className = 'text-[11px] font-extrabold text-cyan-400 font-mono';
       }
@@ -1224,8 +1240,8 @@
               roxTotalDistance = computePolylineLength(activeWaypoints);
               roxDistanceTraveled = 0;
               currentSubLabel = activeWaypoints[0]?.label || 'ENTERING 08 WALL BALLS';
-              addGatePopup(wbPt.x, wbPt.y, `3rd Wall Ball IN (ENTER!)`, 'ENTER');
-              logEvent(`Reached 'Wall Ball IN' (3rd sighting) → ENTERING 08 WALL BALLS (→)!`, 'text-cyan-400 font-bold');
+              addGatePopup(wbPt.x, wbPt.y, `2nd Wall Ball IN (ENTER!)`, 'ENTER');
+              logEvent(`Reached 'Wall Ball IN' (2nd sighting) → ENTERING 08 WALL BALLS (→)!`, 'text-cyan-400 font-bold');
               updateHUD();
               return;
             }
@@ -2037,6 +2053,12 @@
       setupRun(1, true);
       requestAnimationFrame(animate);
     };
+    (function () {
+      const el = document.getElementById('runPills');
+      if (el) el.addEventListener('wheel', e => {
+        if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft += e.deltaY; e.preventDefault(); }
+      }, { passive: false });
+    })();
   </script>
 </body>
 </html>
