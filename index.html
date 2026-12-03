@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HYROX Course Overhead View — Official Venue Map & Gate Logic</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            hyrox: {
+              yellow: '#f6eb14',
+              amber: '#e5d800',
+              dark: '#0b0b0c',
+              panel: '#121316',
+              border: '#26282e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0b0c;
+      color: #F3F4F6;
+      overflow-x: hidden;
+    }
+    .venue-grid {
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-hyrox-yellow selection:text-black">
+
+  <!-- Top Header & Rule Banner -->
+  <header class="border-b border-hyrox-border bg-hyrox-panel/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-hyrox-yellow text-black font-black flex items-center justify-center text-lg tracking-tighter shadow-lg shadow-hyrox-yellow/20">
+            HX
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+              HYROX VENUE COURSE SIMULATOR
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-hyrox-yellow/15 text-hyrox-yellow border border-hyrox-yellow/30">
+                Level 2 Blueprint
+              </span>
+            </h1>
+            <p class="text-xs text-zinc-400 hidden sm:block">
+              RedBull Start Tunnel → Counter-Clockwise Lap &amp; Gate Entry Logic
+            </p>
+          </div>
+        </div>
+
+        <!-- Mobile Play/Pause quick button -->
+        <div class="flex md:hidden items-center gap-2">
+          <button id="mobilePlayBtn" class="px-3 py-1.5 rounded-lg bg-hyrox-yellow text-black font-bold text-xs flex items-center gap-1.5 shadow">
+            <span id="mobilePlayIcon">⏸</span>
+            <span id="mobilePlayText">Pause</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Rule Pill -->
+      <div id="ruleBanner" class="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-black/70 border border-zinc-800 shadow-inner">
+        <div id="ruleBadge" class="px-2.5 py-1 rounded-md bg-hyrox-yellow text-black font-mono font-extrabold text-xs whitespace-nowrap">
+          RUN 1
+        </div>
+        <div class="text-xs sm:text-sm font-medium text-zinc-200 leading-snug">
+          <span id="ruleText">Start at <strong class="text-hyrox-yellow">REDBULL START TUNNEL</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">2nd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Canvas + Telemetry HUD -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    
+    <!-- Left / Center: Official Venue Blueprint Canvas (8 cols on lg) -->
+    <div class="lg:col-span-8 flex flex-col bg-hyrox-panel rounded-2xl border border-hyrox-border shadow-2xl overflow-hidden relative venue-grid">
+      
+      <!-- Top Floating Overlay inside Canvas -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-black/80 border-b border-hyrox-border backdrop-blur-sm z-10">
+        <div class="flex items-center gap-3 sm:gap-4 text-xs">
+          <span class="flex items-center gap-1.5 text-zinc-200 font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-hyrox-yellow inline-block animate-pulse"></span>
+            Athlete
+          </span>
+          <span class="flex items-center gap-1.5 text-zinc-400">
+            <span class="w-2.5 h-2.5 rounded-sm bg-hyrox-yellow inline-block"></span>
+            Start / IN / OUT / Finish
+          </span>
+          <span class="flex items-center gap-1.5 text-zinc-400">
+            <span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></span>
+            Wall Ball IN (Run 8)
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Show Lap Path Toggle -->
+          <button id="toggleTrailBtn" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25">
+            ✓ Show Route Trail
+          </button>
+          <!-- Phase Status Badge -->
+          <div id="phaseBadge" class="font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-zinc-900 text-hyrox-yellow border border-zinc-700">
+            REDBULL START TUNNEL
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="canvasWrapper" class="relative w-full flex-1 min-h-[340px] sm:min-h-[430px] lg:min-h-[490px] bg-[#0b0b0c]">
+        <canvas id="hyroxCanvas"></canvas>
+
+        <!-- Floating Live Gate Sightings Pill Overlay (Bottom Left of Canvas) -->
+        <div class="absolute bottom-3 left-3 right-3 sm:right-auto pointer-events-none flex flex-wrap items-center gap-2">
+          <div class="bg-[#121316]/95 border border-zinc-700/90 backdrop-blur-md rounded-xl px-3.5 py-2 shadow-xl flex items-center gap-3">
+            <div>
+              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Target Gate</div>
+              <div id="hudTargetGate" class="text-xs sm:text-sm font-extrabold text-hyrox-yellow font-mono">'IN' ARCH</div>
+            </div>
+            <div class="h-7 w-[1px] bg-zinc-800"></div>
+            <div>
+              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Sightings</div>
+              <div class="flex items-center gap-1.5 mt-0.5" id="sightingPips">
+                <!-- Pips dynamically injected -->
+              </div>
+            </div>
+            <div class="h-7 w-[1px] bg-zinc-800"></div>
+            <div>
+              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Next Action</div>
+              <div id="hudNextAction" class="text-xs font-bold text-white">Exit Tunnel → East</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Telemetry, Gate Log & Station Breakdown (4 cols on lg) -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+      
+      <!-- Live Gate Sighting Telemetry Card -->
+      <div class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Live Telemetry &amp; Gate Log</h2>
+          <span id="runProgressLabel" class="text-xs font-mono font-bold text-hyrox-yellow">Run 1 of 8</span>
+        </div>
+
+        <!-- Big Counter Box -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div class="bg-black/70 border border-zinc-800 rounded-xl p-3">
+            <div class="text-[11px] text-zinc-400 font-medium">Gate Sighting</div>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="bigSightCount" class="text-2xl sm:text-3xl font-black font-mono text-white">0</span>
+              <span id="bigSightTarget" class="text-xs font-mono text-zinc-500">/ 2 required</span>
+            </div>
+          </div>
+          <div class="bg-black/70 border border-zinc-800 rounded-xl p-3">
+            <div class="text-[11px] text-zinc-400 font-medium">Target Station</div>
+            <div id="targetWorkoutName" class="text-sm sm:text-base font-extrabold text-hyrox-yellow mt-1.5 truncate">
+              01. SkiErg (1000m)
+            </div>
+          </div>
+        </div>
+
+        <!-- Event Log Feed -->
+        <div id="eventLog" class="space-y-1.5 max-h-36 overflow-y-auto pr-1 text-xs font-mono">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- The 3 Golden Rules Reference Card -->
+      <div class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-4 shadow-xl flex-1 flex flex-col justify-between">
+        <div>
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 mb-3">Blueprint Navigation Rules</h2>
+          <div class="space-y-2.5 text-xs">
+            <div id="cardRule1" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
+              <div class="flex items-center justify-between font-bold text-white mb-0.5">
+                <span>RUN 1 (RedBull Start Tunnel)</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-hyrox-yellow/20 text-hyrox-yellow">2nd 'IN'</span>
+              </div>
+              <p class="text-zinc-400 leading-relaxed">
+                Start at <span class="text-hyrox-yellow font-semibold">REDBULL START TUNNEL</span> → East → North → West. Pass <span class="text-hyrox-yellow font-semibold">'IN'</span> (#1), run 1 full loop, enter <strong class="text-white">'IN' (↓↓) on #2</strong> → Roxzone → Station 01 → exit <strong class="text-white">'OUT'</strong>.
+              </p>
+            </div>
+
+            <div id="cardRule2to7" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
+              <div class="flex items-center justify-between font-bold text-white mb-0.5">
+                <span>RUNS 2 – 7 (From Top-Left 'OUT')</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">3rd 'IN'</span>
+              </div>
+              <p class="text-zinc-400 leading-relaxed">
+                Exit <span class="text-hyrox-yellow font-semibold">'OUT' (↑↑)</span> (0 sightings). Count <strong class="text-white">only 'IN'</strong>: pass #1, pass #2, enter <strong class="text-white">'IN' (↓↓) on #3</strong> → Roxzone → Station → exit <strong class="text-white">'OUT'</strong>.
+              </p>
+            </div>
+
+            <div id="cardRule8" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
+              <div class="flex items-center justify-between font-bold text-white mb-0.5">
+                <span>RUN 8 (Final Run to 08 Wall Balls)</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">2nd 'Wall Ball IN'</span>
+              </div>
+              <p class="text-zinc-400 leading-relaxed">
+                Exit <span class="text-hyrox-yellow font-semibold">'OUT'</span>, ignore regular <span class="text-zinc-300">'IN'</span>, pass <span class="text-cyan-400 font-semibold">'WALL BALL IN' (→)</span> (#1), run 1 lap, enter <strong class="text-white">08 WALL BALLS on #2</strong> → <span class="text-hyrox-yellow font-semibold">FINISH</span>!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-zinc-800/80 text-[11px] text-zinc-400 flex items-center justify-between">
+          <span>Flow: <strong class="text-zinc-200">Counter-Clockwise (← Top / → Bottom)</strong></span>
+          <span>Level 2 Hall</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Control Bar: Run Selector + Playback & Speed -->
+  <footer class="border-t border-hyrox-border bg-hyrox-panel/95 backdrop-blur-md sticky bottom-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      
+      <!-- Run Selector Pills -->
+      <div class="w-full md:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+        <button data-mode="full" class="run-btn px-3 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-700">
+          ▶ Full Race (1–8)
+        </button>
+        <div class="h-5 w-[1px] bg-zinc-800 mx-0.5 shrink-0"></div>
+        <button data-run="1" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-hyrox-yellow text-black shadow-md shadow-hyrox-yellow/20">
+          Run 1
+        </button>
+        <button data-run="2" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 2
+        </button>
+        <button data-run="3" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 3
+        </button>
+        <button data-run="4" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 4
+        </button>
+        <button data-run="5" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 5
+        </button>
+        <button data-run="6" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 6
+        </button>
+        <button data-run="7" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 7
+        </button>
+        <button data-run="8" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+          Run 8
+        </button>
+      </div>
+
+      <!-- Playback & Speed Controls -->
+      <div class="w-full md:w-auto flex items-center justify-between md:justify-end gap-2">
+        <div class="flex items-center gap-2">
+          <button id="playPauseBtn" class="px-4 py-2 rounded-xl bg-hyrox-yellow hover:bg-hyrox-amber text-black font-bold text-xs flex items-center gap-1.5 transition-colors shadow-lg shadow-hyrox-yellow/10">
+            <span id="playIcon">⏸</span>
+            <span id="playText">Pause</span>
+          </button>
+          <button id="restartBtn" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-semibold text-xs border border-zinc-700 transition-colors" title="Restart current run">
+            ↺ Restart
+          </button>
+        </div>
+
+        <!-- Speed Toggle -->
+        <div class="flex items-center bg-black p-1 rounded-xl border border-zinc-800">
+          <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow">1x</button>
+          <button data-speed="2" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">2x</button>
+          <button data-speed="4" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">4x</button>
+          <button data-speed="8" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">8x</button>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <script>
+    const STATIONS = [
+      { id: 1, num: '01', name: '01. SkiErg', dist: '1000m', short: '01 SKIERG' },
+      { id: 2, num: '02', name: '02. Sled Push', dist: '50m', short: '02 SLED PUSH' },
+      { id: 3, num: '03', name: '03. Sled Pull', dist: '50m', short: '03 SLED PULL' },
+      { id: 4, num: '04', name: '04. Burpee Broad Jumps', dist: '80m', short: '04 BURPEE BROAD JUMPS' },
+      { id: 5, num: '05', name: '05. Rowing', dist: '1000m', short: '05 ROWING' },
+      { id: 6, num: '06', name: '06. Farmers Carry', dist: '200m', short: '06 FARMERS CARRY' },
+      { id: 7, num: '07', name: '07. Sandbag Lunges', dist: '100m', short: '07 LUNGES' },
+      { id: 8, num: '08', name: '08. Wall Balls', dist: '100 reps', short: '08 WALL BALLS' }
+    ];
+
+    /**
+     * Normalized Counter-Clockwise Perimeter Milestones `s` in [0, 1):
+     * s = 0.00 : Top straight, right-of-center (above 03/01 boundary) — Yellow 'IN' Arch (↓↓ into Roxzone)
+     * s = 0.215: Top straight, upper-left above Station 07 — Yellow 'OUT' Arch (↑↑ onto track heading West)
+     * s = 0.505: Bottom straight, far-left — RedBull Start Tunnel merges onto bottom straight heading East
+     * s = 0.85 : Right straight, upper-middle — 'WALL BALL IN' (→ into 08 Wall Balls)
+     */
+    const S_IN = 0.00;
+    const S_OUT = 0.215;
+    const S_START_MERGE = 0.505;
+    const S_WALLBALL_IN = 0.85;
+
+    const canvas = document.getElementById('hyroxCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('canvasWrapper');
+
+    let width = 960;
+    let height = 460;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let isPlaying = true;
+    let showLapPath = true;
+    let speedMultiplier = 1;
+    let isFullRaceMode = false;
+    let currentRun = 1;
+
+    let phase = 'START_TUNNEL';
+    let phaseProgress = 0;
+    let trackS = S_START_MERGE;
+    let sightingsCount = 0;
+    let requiredSightings = 2;
+    let targetGateType = 'IN';
+
+    let activeWaypoints = [];
+    let roxDistanceTraveled = 0;
+    let roxTotalDistance = 1;
+    let currentSubLabel = '';
+
+    let gatePopups = [];
+    let lapHistoryTrail = [];
+    let runnerTail = [];
+    let lastTimestamp = 0;
+
+    const ruleBadge = document.getElementById('ruleBadge');
+    const ruleText = document.getElementById('ruleText');
+    const phaseBadge = document.getElementById('phaseBadge');
+    const hudTargetGate = document.getElementById('hudTargetGate');
+    const sightingPips = document.getElementById('sightingPips');
+    const hudNextAction = document.getElementById('hudNextAction');
+    const runProgressLabel = document.getElementById('runProgressLabel');
+    const bigSightCount = document.getElementById('bigSightCount');
+    const bigSightTarget = document.getElementById('bigSightTarget');
+    const targetWorkoutName = document.getElementById('targetWorkoutName');
+    const eventLog = document.getElementById('eventLog');
+    const cardRule1 = document.getElementById('cardRule1');
+    const cardRule2to7 = document.getElementById('cardRule2to7');
+    const cardRule8 = document.getElementById('cardRule8');
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      width = Math.max(320, rect.width);
+      height = Math.max(300, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function getBlueprintLayout() {
+      const marginX = Math.max(16, width * 0.025);
+      const marginTop = Math.max(24, height * 0.065);
+      const marginBottom = Math.max(46, height * 0.12);
+
+      const hallLeft = marginX;
+      const hallTop = marginTop;
+      const hallW = width - marginX * 2;
+      const hallH = height - marginTop - marginBottom;
+      const hallBottom = hallTop + hallH;
+      const hallRight = hallLeft + hallW;
+
+      const mainHallW = hallW * 0.69;
+      const mainHallRight = hallLeft + mainHallW;
+      const rightHallX = mainHallRight;
+      const rightHallW = hallW - mainHallW;
+
+      const leftStripW = Math.max(24, mainHallW * 0.055);
+      const trackLaneW = Math.max(20, Math.min(34, Math.min(mainHallW, hallH) * 0.088));
+
+      const trackLeft = hallLeft + leftStripW + trackLaneW * 0.55;
+      const trackRight = mainHallRight - trackLaneW * 0.72;
+      const trackTop = hallTop + trackLaneW * 0.82;
+      const trackBottom = hallBottom - trackLaneW * 0.78;
+      const trackW = Math.max(60, trackRight - trackLeft);
+      const trackH = Math.max(60, trackBottom - trackTop);
+      const cornerR = Math.min(trackW, trackH) * 0.19;
+
+      const innerPad = trackLaneW * 0.54;
+      const roxCorridorTop = trackTop + innerPad;
+      const roxCorridorH = Math.max(18, trackLaneW * 0.68);
+      const roxCorridorMidY = roxCorridorTop + roxCorridorH * 0.5;
+
+      const roxLeft = trackLeft + innerPad;
+      const roxRight = trackRight - innerPad;
+      const roxTop = roxCorridorTop + roxCorridorH;
+      const roxBottom = trackBottom - innerPad;
+      const roxW = Math.max(40, roxRight - roxLeft);
+      const roxH = Math.max(40, roxBottom - roxTop);
+
+      return {
+        hallLeft, hallTop, hallW, hallH, hallBottom, hallRight,
+        mainHallW, mainHallRight, rightHallX, rightHallW,
+        leftStripW, trackLaneW,
+        trackLeft, trackRight, trackTop, trackBottom, trackW, trackH, cornerR,
+        roxCorridorTop, roxCorridorH, roxCorridorMidY,
+        roxLeft, roxRight, roxTop, roxBottom, roxW, roxH
+      };
+    }
+
+    function getStationRect(stationId) {
+      const L = getBlueprintLayout();
+      const pad = 4;
+      const gap = 4;
+
+      if (stationId === 8) {
+        const wbX = L.rightHallX + 4;
+        const wbY = L.hallTop + L.hallH * 0.23;
+        const wbW = L.rightHallW * 0.68;
+        const wbH = L.hallH * 0.34;
+        return { x: wbX, y: wbY, w: wbW, h: wbH };
+      }
+
+      const innerX = L.roxLeft + pad;
+      const innerY = L.roxTop + 2;
+      const innerW = L.roxW - pad * 2;
+      const innerH = L.roxH - pad;
+
+      const weights = [0.13, 0.13, 0.11, 0.15, 0.36, 0.12];
+      const totalGaps = gap * 5;
+      const availW = innerW - totalGaps;
+
+      const colX = [];
+      let curX = innerX;
+      for (let i = 0; i < weights.length; i++) {
+        colX.push({ x: curX, w: availW * weights[i] });
+        curX += availW * weights[i] + gap;
+      }
+
+      const sledCol = colX[4];
+      const chuteW = Math.max(9, sledCol.w * 0.085);
+      const sledMainX = sledCol.x + chuteW;
+      const sledMainW = sledCol.w - chuteW * 2;
+
+      const sharedChuteX = colX[2].x + colX[2].w;
+      const sharedChuteW = gap;
+
+      switch (stationId) {
+        case 7:
+          return { x: colX[0].x, y: innerY, w: colX[0].w, h: innerH * 0.78 };
+        case 6:
+          return { x: colX[1].x, y: innerY, w: colX[1].w, h: innerH * 0.85 };
+        case 5:
+          return {
+            x: colX[2].x,
+            y: innerY,
+            w: colX[2].w,
+            h: innerH * 0.85,
+            chuteX: sharedChuteX,
+            chuteW: sharedChuteW
+          };
+        case 4:
+          return {
+            x: colX[3].x,
+            y: innerY,
+            w: colX[3].w,
+            h: innerH * 0.85,
+            chuteX: sharedChuteX,
+            chuteW: sharedChuteW
+          };
+        case 3:
+          return {
+            x: sledMainX,
+            y: innerY,
+            w: sledMainW,
+            h: innerH * 0.45,
+            leftChuteX: sledCol.x,
+            rightChuteX: sledCol.x + sledCol.w - chuteW,
+            chuteW
+          };
+        case 2:
+          return {
+            x: sledMainX,
+            y: innerY + innerH * 0.47,
+            w: sledMainW + chuteW,
+            h: innerH * 0.47,
+            leftChuteX: sledCol.x,
+            rightChuteX: sledCol.x + sledCol.w - chuteW,
+            chuteW
+          };
+        case 1:
+          return { x: colX[5].x, y: innerY, w: colX[5].w, h: innerH * 0.94 };
+      }
+    }
+
+    function buildStationWaypoints(stationId) {
+      const L = getBlueprintLayout();
+      const inPt = getTrackPoint(S_IN);
+      const outPt = getTrackPoint(S_OUT);
+      const corY = L.roxCorridorMidY;
+      const pts = [];
+
+      const pushPt = (x, y, label) => {
+        pts.push({ x, y, label });
+      };
+
+      if (stationId === 8) {
+        const wbPt = getTrackPoint(S_WALLBALL_IN);
+        const st8 = getStationRect(8);
+        const midY = st8.y + st8.h * 0.5;
+        const upperY = st8.y + st8.h * 0.24;
+        const turnEastX = st8.x + st8.w * 0.78;
+        const finishX = st8.x + st8.w + L.rightHallW * 0.16;
+
+        pushPt(wbPt.x, wbPt.y, 'WALL BALL IN (→)');
+        pushPt(st8.x + st8.w * 0.16, midY, '08 WALL BALLS (ENTER)');
+        pushPt(st8.x + st8.w * 0.16, upperY, '08 WALL BALLS (NORTH)');
+        pushPt(turnEastX, upperY, '08 WALL BALLS (EAST)');
+        pushPt(turnEastX, midY, '08 WALL BALLS (SOUTH)');
+        pushPt(finishX, midY, '🏆 FINISH!');
+        return pts;
+      }
+
+      pushPt(inPt.x, inPt.y, 'ENTERING IN (↓↓)');
+      pushPt(inPt.x, corY, 'ROXZONE CORRIDOR');
+
+      if (stationId === 1) {
+        const st1 = getStationRect(1);
+        const rightLaneX = st1.x + st1.w * 0.72;
+        const leftLaneX = st1.x + st1.w * 0.28;
+        const botY = st1.y + st1.h - 10;
+
+        pushPt(rightLaneX, corY, 'ROXZONE → 01 SKIERG');
+        pushPt(rightLaneX, st1.y + 12, '01 SKIERG (↓ IN)');
+        pushPt(rightLaneX, botY, '01 SKIERG (1000m)');
+        pushPt(leftLaneX, botY, '01 SKIERG (U-TURN)');
+        pushPt(leftLaneX, st1.y + 12, '01 SKIERG (↑ OUT)');
+        pushPt(leftLaneX, corY, 'ROXZONE → OUT');
+      } else if (stationId === 2) {
+        const st2 = getStationRect(2);
+        const rChuteX = st2.rightChuteX + st2.chuteW * 0.5;
+        const lChuteX = st2.leftChuteX + st2.chuteW * 0.5;
+        const laneY = st2.y + st2.h * 0.55;
+        const topExitY = st2.y + st2.h * 0.18;
+        const eastX = st2.x + st2.w - st2.chuteW * 0.6;
+        const westX = st2.x + 12;
+
+        pushPt(rChuteX, corY, 'CHUTE → 02 SLED PUSH');
+        pushPt(rChuteX, laneY, '02 SLED PUSH (↓ IN)');
+        pushPt(westX, laneY, '02 SLED PUSH (E→W 1/4)');
+        pushPt(eastX, laneY, '02 SLED PUSH (W→E 2/4)');
+        pushPt(westX, laneY, '02 SLED PUSH (E→W 3/4)');
+        pushPt(eastX, laneY, '02 SLED PUSH (W→E 4/4)');
+        pushPt(westX, laneY, '02 SLED PUSH (← OUT)');
+        pushPt(westX, topExitY, '02 SLED PUSH (EXIT)');
+        pushPt(lChuteX, topExitY, 'EXIT CHUTE (↑)');
+        pushPt(lChuteX, corY, 'ROXZONE → OUT');
+      } else if (stationId === 3) {
+        const st3 = getStationRect(3);
+        const lChuteX = st3.leftChuteX + st3.chuteW * 0.5;
+        const laneX = st3.x + st3.w * 0.68;
+        const northY = st3.y + 10;
+        const southY = st3.y + st3.h - 10;
+        const westBottomX = st3.x + 10;
+
+        pushPt(laneX, corY, 'ROXZONE → 03 SLED PULL');
+        pushPt(laneX, northY, '03 SLED PULL (↓ IN)');
+        pushPt(laneX, southY, '03 SLED PULL (N→S 1/4)');
+        pushPt(laneX, northY, '03 SLED PULL (S→N 2/4)');
+        pushPt(laneX, southY, '03 SLED PULL (N→S 3/4)');
+        pushPt(laneX, northY, '03 SLED PULL (S→N 4/4)');
+        pushPt(laneX, southY, '03 SLED PULL (END SOUTH)');
+        pushPt(westBottomX, southY, '03 SLED PULL (← WEST)');
+        pushPt(lChuteX, southY, 'EXIT CHUTE (↑)');
+        pushPt(lChuteX, corY, 'ROXZONE → OUT');
+      } else if (stationId === 4) {
+        const st4 = getStationRect(4);
+        const lane1X = st4.x + st4.w * 0.80;
+        const lane2X = st4.x + st4.w * 0.50;
+        const lane3X = st4.x + st4.w * 0.20;
+        const topY = st4.y + 10;
+        const botY = st4.y + st4.h - 10;
+        const chuteMidX = st4.chuteX + st4.chuteW * 0.5;
+
+        pushPt(lane1X, corY, 'ROXZONE → 04 BURPEES');
+        pushPt(lane1X, topY, '04 BURPEES (↓ IN)');
+        pushPt(lane1X, botY, '04 BURPEES (N→S)');
+        pushPt(lane2X, botY, '04 BURPEES (TURN)');
+        pushPt(lane2X, topY, '04 BURPEES (S→N)');
+        pushPt(lane3X, topY, '04 BURPEES (TURN)');
+        pushPt(lane3X, botY, '04 BURPEES (N→S)');
+        pushPt(chuteMidX, botY, 'CHUTE BBJ/ROW (←)');
+        pushPt(chuteMidX, corY, 'CHUTE BBJ/ROW (↑)');
+      } else if (stationId === 5) {
+        const st5 = getStationRect(5);
+        const rowX = st5.x + st5.w * 0.52;
+        const topY = st5.y + 10;
+        const botY = st5.y + st5.h - 10;
+        const chuteMidX = st5.chuteX + st5.chuteW * 0.5;
+
+        pushPt(rowX, corY, 'ROXZONE → 05 ROWING');
+        pushPt(rowX, topY, '05 ROWING (↓ TOP)');
+        pushPt(rowX, botY, '05 ROWING (→ BOTTOM)');
+        pushPt(chuteMidX, botY, 'CHUTE BBJ/ROW (→)');
+        pushPt(chuteMidX, corY, 'CHUTE BBJ/ROW (↑)');
+      } else if (stationId === 6) {
+        const st6 = getStationRect(6);
+        const l1X = st6.x + st6.w * 0.15;
+        const l2X = st6.x + st6.w * 0.38;
+        const l3X = st6.x + st6.w * 0.62;
+        const l4X = st6.x + st6.w * 0.83;
+        const entryY = st6.y + st6.h * 0.08;
+        const loopTopY = st6.y + st6.h * 0.14;
+        const innerTurnY = st6.y + st6.h * 0.25;
+        const botTurnY = st6.y + st6.h * 0.90;
+
+        pushPt(l1X, corY, 'ROXZONE → 06 FARMERS');
+        pushPt(l1X, entryY, '06 FARMERS (↓ IN)');
+
+        pushPt(l1X, botTurnY, '06 FARMERS (LOOP 1/2 ↓)');
+        pushPt(l2X, botTurnY, '06 FARMERS (LOOP 1/2)');
+        pushPt(l2X, innerTurnY, '06 FARMERS (LOOP 1/2 ↑)');
+        pushPt(l3X, innerTurnY, '06 FARMERS (LOOP 1/2)');
+        pushPt(l3X, botTurnY, '06 FARMERS (LOOP 1/2 ↓)');
+        pushPt(l4X, botTurnY, '06 FARMERS (LOOP 1/2)');
+        pushPt(l4X, loopTopY, '06 FARMERS (LOOP 1/2 ↑)');
+
+        pushPt(l1X, loopTopY, '06 FARMERS (LOOP 2/2 ↺)');
+
+        pushPt(l1X, botTurnY, '06 FARMERS (LOOP 2/2 ↓)');
+        pushPt(l2X, botTurnY, '06 FARMERS (LOOP 2/2)');
+        pushPt(l2X, innerTurnY, '06 FARMERS (LOOP 2/2 ↑)');
+        pushPt(l3X, innerTurnY, '06 FARMERS (LOOP 2/2)');
+        pushPt(l3X, botTurnY, '06 FARMERS (LOOP 2/2 ↓)');
+        pushPt(l4X, botTurnY, '06 FARMERS (LOOP 2/2)');
+        pushPt(l4X, loopTopY, '06 FARMERS (LOOP 2/2 ↑)');
+
+        pushPt(l4X, entryY, '06 FARMERS (↑ TOP-RIGHT OUT)');
+        pushPt(l4X, corY, 'ROXZONE → OUT');
+      } else if (stationId === 7) {
+        const st7 = getStationRect(7);
+        const pass1X = st7.x + st7.w * 0.22;
+        const pass2X = st7.x + st7.w * 0.48;
+        const pass3X = st7.x + st7.w * 0.74;
+        const exitLaneX = st7.x + st7.w * 0.88;
+        const topY = st7.y + 10;
+        const botY = st7.y + st7.h - 10;
+
+        pushPt(pass1X, corY, 'ROXZONE → 07 LUNGES');
+        pushPt(pass1X, topY, '07 LUNGES (N→S 1)');
+        pushPt(pass1X, botY, '07 LUNGES (TURN 1)');
+        pushPt(pass2X, botY, '07 LUNGES (S→N 2)');
+        pushPt(pass2X, topY, '07 LUNGES (TURN 2)');
+        pushPt(pass3X, topY, '07 LUNGES (N→S 3)');
+        pushPt(pass3X, botY, '07 LUNGES (TURN 3)');
+        pushPt(exitLaneX, botY, '07 LUNGES (S→N 4)');
+        pushPt(exitLaneX, topY, '07 LUNGES (↑ OUT)');
+        pushPt(exitLaneX, corY, 'ROXZONE → OUT');
+      }
+
+      // Run along Roxzone corridor to OUT gate, exit up slightly through OUT, then join run course
+      pushPt(outPt.x, corY, 'ROXZONE → OUT GATE');
+      pushPt(outPt.x, outPt.y + 3, 'EXITING OUT (↑↑)');
+      pushPt(outPt.x, outPt.y - 4, 'EXITING OUT (↑↑)');
+      pushPt(outPt.x - 14, outPt.y, 'RUN COURSE (← WEST)');
+      return pts;
+    }
+
+    function computePolylineLength(pts) {
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      }
+      return Math.max(1, total);
+    }
+
+    function samplePolyline(pts, dist) {
+      if (pts.length === 0) return { x: 0, y: 0, label: '' };
+      if (pts.length === 1 || dist <= 0) return pts[0];
+      let acc = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const segLen = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        if (acc + segLen >= dist) {
+          const t = segLen > 0 ? (dist - acc) / segLen : 0;
+          return {
+            x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t,
+            y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t,
+            label: pts[i].label
+          };
+        }
+        acc += segLen;
+      }
+      return pts[pts.length - 1];
+    }
+
+    function logEvent(text, badgeColor = 'text-zinc-300') {
+      const item = document.createElement('div');
+      item.className = 'flex items-start gap-2 py-1 px-2 rounded bg-black/70 border border-zinc-800/90';
+      item.innerHTML = `
+        <span class="text-hyrox-yellow font-bold shrink-0">[R${currentRun}]</span>
+        <span class="${badgeColor}">${text}</span>
+      `;
+      eventLog.prepend(item);
+      while (eventLog.children.length > 14) {
+        eventLog.removeChild(eventLog.lastChild);
+      }
+    }
+
+    function addGatePopup(x, y, text, styleType = 'PASS') {
+      gatePopups.push({
+        x,
+        y,
+        text,
+        styleType,
+        life: 1.8,
+        maxLife: 1.8
+      });
+    }
+
+    function setupRun(runNum, autoStart = true, preserveTrails = false) {
+      currentRun = runNum;
+      phaseProgress = 0;
+      if (!preserveTrails) {
+        runnerTail = [];
+        lapHistoryTrail = [];
+        gatePopups = [];
+      }
+      activeWaypoints = [];
+      roxDistanceTraveled = 0;
+      sightingsCount = 0;
+
+      if (runNum === 1) {
+        targetGateType = 'IN';
+        requiredSightings = 2;
+        phase = 'START_TUNNEL';
+        trackS = S_START_MERGE;
+      } else if (runNum >= 2 && runNum <= 7) {
+        targetGateType = 'IN';
+        requiredSightings = 3;
+        phase = 'TRACK';
+        trackS = S_OUT;
+      } else {
+        targetGateType = 'WALLBALL_IN';
+        requiredSightings = 2;
+        phase = 'TRACK';
+        trackS = S_OUT;
+      }
+
+      updateHUD();
+      updateActiveButtons();
+
+      if (!preserveTrails) {
+        eventLog.innerHTML = '';
+      }
+      if (runNum === 1) {
+        logEvent(`Start at REDBULL START TUNNEL. Count 'IN' sightings: need #2.`, 'text-hyrox-yellow');
+      } else if (runNum <= 7) {
+        logEvent(`Continuing West from 'OUT' (0 sightings). Count 'IN' sightings: need #3.`, 'text-amber-300');
+      } else {
+        logEvent(`Continuing West from 'OUT' (0 sightings). Need 2nd 'Wall Ball IN'.`, 'text-cyan-400');
+      }
+
+      if (autoStart) {
+        isPlaying = true;
+        updatePlayButtons();
+      }
+    }
+
+    function updateHUD() {
+      runProgressLabel.textContent = isFullRaceMode ? `Full Race • Run ${currentRun}/8` : `Single Run • ${currentRun}/8`;
+      ruleBadge.textContent = `RUN ${currentRun}`;
+      targetWorkoutName.textContent = `${STATIONS[currentRun - 1].name} (${STATIONS[currentRun - 1].dist})`;
+
+      cardRule1.className = 'p-2.5 rounded-xl border transition-all duration-200 ' +
+        (currentRun === 1 ? 'bg-hyrox-yellow/10 border-hyrox-yellow/50 shadow-lg' : 'bg-zinc-900/50 border-zinc-800 opacity-60');
+      cardRule2to7.className = 'p-2.5 rounded-xl border transition-all duration-200 ' +
+        (currentRun >= 2 && currentRun <= 7 ? 'bg-amber-500/10 border-amber-400/50 shadow-lg' : 'bg-zinc-900/50 border-zinc-800 opacity-60');
+      cardRule8.className = 'p-2.5 rounded-xl border transition-all duration-200 ' +
+        (currentRun === 8 ? 'bg-cyan-500/10 border-cyan-400/50 shadow-lg' : 'bg-zinc-900/50 border-zinc-800 opacity-60');
+
+      if (currentRun === 1) {
+        ruleText.innerHTML = `Start at <strong class="text-hyrox-yellow">REDBULL START TUNNEL</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">2nd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
+        hudTargetGate.textContent = `'IN' ARCH (↓↓)`;
+        hudTargetGate.className = 'text-xs sm:text-sm font-extrabold text-hyrox-yellow font-mono';
+      } else if (currentRun <= 7) {
+        ruleText.innerHTML = `Run ${currentRun}: Exit <strong class="text-hyrox-yellow">'OUT'</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">3rd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
+        hudTargetGate.textContent = `'IN' ARCH (↓↓)`;
+        hudTargetGate.className = 'text-xs sm:text-sm font-extrabold text-hyrox-yellow font-mono';
+      } else {
+        ruleText.innerHTML = `Run 8: Exit <strong class="text-hyrox-yellow">'OUT'</strong> → Go <strong class="text-cyan-400">IN</strong> the <strong class="underline decoration-cyan-400/60">2nd time</strong> you see <span class="font-mono text-cyan-400">'Wall Ball IN'</span>.`;
+        hudTargetGate.textContent = `'WALL BALL IN' (→)`;
+        hudTargetGate.className = 'text-xs sm:text-sm font-extrabold text-cyan-400 font-mono';
+      }
+
+      bigSightCount.textContent = sightingsCount;
+      bigSightTarget.textContent = `/ ${requiredSightings} required`;
+
+      sightingPips.innerHTML = '';
+      for (let i = 1; i <= requiredSightings; i++) {
+        const isEntryPip = i === requiredSightings;
+        const filled = sightingsCount >= i;
+        const pip = document.createElement('span');
+        pip.className = `px-2 py-0.5 rounded text-[11px] font-mono font-bold border transition-all ${
+          filled
+            ? (isEntryPip
+                ? 'bg-emerald-400 text-black border-emerald-300 scale-105 shadow'
+                : 'bg-hyrox-yellow text-black border-hyrox-yellow')
+            : 'bg-zinc-900 text-zinc-500 border-zinc-700'
+        }`;
+        pip.textContent = isEntryPip ? `#${i} IN!` : `#${i}`;
+        sightingPips.appendChild(pip);
+      }
+
+      if (phase === 'START_TUNNEL') {
+        phaseBadge.textContent = 'REDBULL START TUNNEL';
+        hudNextAction.textContent = `Exit East → Bottom Straight`;
+      } else if (phase === 'TRACK') {
+        phaseBadge.textContent = `RUNNING • SIGHTINGS: ${sightingsCount}/${requiredSightings}`;
+        const nextNum = sightingsCount + 1;
+        if (nextNum < requiredSightings) {
+          hudNextAction.textContent = `Pass #${nextNum} (Keep Running)`;
+        } else {
+          hudNextAction.textContent = `Pass #${nextNum} → ENTER GATE!`;
+        }
+      } else if (phase === 'ROX_PATH') {
+        phaseBadge.textContent = currentSubLabel || `ROXZONE • ${STATIONS[currentRun - 1].short}`;
+        hudNextAction.textContent = currentRun === 8 ? 'Wall Balls → Finish!' : `Roxzone → OUT (↑↑) → Course`;
+      } else if (phase === 'FINISHED') {
+        phaseBadge.textContent = '🏆 FINISHED!';
+        hudNextAction.textContent = 'Entered Recovery Zone!';
+      }
+    }
+
+    function updateActiveButtons() {
+      document.querySelectorAll('.run-btn').forEach(btn => {
+        const mode = btn.getAttribute('data-mode');
+        const run = Number(btn.getAttribute('data-run'));
+        const isActive = (mode === 'full' && isFullRaceMode) || (!isFullRaceMode && run === currentRun);
+
+        if (isActive) {
+          btn.className = 'run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-hyrox-yellow text-black shadow-md shadow-hyrox-yellow/25';
+        } else {
+          btn.className = 'run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800';
+        }
+      });
+    }
+
+    function updatePlayButtons() {
+      const icon = isPlaying ? '⏸' : '▶';
+      const label = isPlaying ? 'Pause' : 'Play';
+      document.getElementById('playIcon').textContent = icon;
+      document.getElementById('playText').textContent = label;
+      document.getElementById('mobilePlayIcon').textContent = icon;
+      document.getElementById('mobilePlayText').textContent = label;
+    }
+
+    function updateSimulation(dt) {
+      if (!isPlaying) return;
+      const scaledDt = dt * speedMultiplier;
+
+      for (let i = gatePopups.length - 1; i >= 0; i--) {
+        gatePopups[i].life -= dt;
+        if (gatePopups[i].life <= 0) gatePopups.splice(i, 1);
+      }
+
+      const trackSpeed = 0.165;
+
+      if (phase === 'START_TUNNEL') {
+        phaseProgress += scaledDt * 0.95;
+        if (phaseProgress >= 1) {
+          phaseProgress = 0;
+          phase = 'TRACK';
+          trackS = S_START_MERGE;
+          logEvent(`Exited RedBull Start Tunnel onto Bottom Straight (→ East).`, 'text-zinc-200');
+          updateHUD();
+        }
+      } else if (phase === 'TRACK') {
+        const prevS = trackS;
+        const nextS = (trackS + trackSpeed * scaledDt) % 1;
+
+        const crossedMilestone = (milestone) => {
+          if (milestone === 0) {
+            return prevS > 0.7 && nextS < 0.3;
+          }
+          if (prevS <= nextS) {
+            return prevS < milestone && nextS >= milestone;
+          } else {
+            return prevS < milestone || nextS >= milestone;
+          }
+        };
+
+        if (crossedMilestone(S_IN)) {
+          const inPt = getTrackPoint(S_IN);
+          if (targetGateType === 'IN') {
+            sightingsCount++;
+            if (sightingsCount < requiredSightings) {
+              const ord = sightingsCount === 1 ? '1st' : '2nd';
+              addGatePopup(inPt.x, inPt.y, `${ord} 'IN' (Pass)`, 'PASS');
+              logEvent(`Passed 'IN' (${ord} sighting) → Keep running!`, 'text-hyrox-yellow');
+              updateHUD();
+            } else {
+              const ord = sightingsCount === 2 ? '2nd' : '3rd';
+              trackS = S_IN;
+              phase = 'ROX_PATH';
+              activeWaypoints = buildStationWaypoints(currentRun);
+              roxTotalDistance = computePolylineLength(activeWaypoints);
+              roxDistanceTraveled = 0;
+              currentSubLabel = activeWaypoints[0]?.label || 'ENTERING ROXZONE';
+              addGatePopup(inPt.x, inPt.y, `${ord} 'IN' (ENTER!)`, 'ENTER');
+              logEvent(`Reached 'IN' (${ord} sighting) → ENTERING ROXZONE (↓↓) for ${STATIONS[currentRun - 1].name}!`, 'text-emerald-400 font-bold');
+              updateHUD();
+              return;
+            }
+          } else {
+            addGatePopup(inPt.x, inPt.y, `Ignore 'IN' (Run 8)`, 'IGNORE');
+          }
+        }
+
+        if (crossedMilestone(S_WALLBALL_IN)) {
+          const wbPt = getTrackPoint(S_WALLBALL_IN);
+          if (targetGateType === 'WALLBALL_IN') {
+            sightingsCount++;
+            if (sightingsCount < requiredSightings) {
+              addGatePopup(wbPt.x, wbPt.y, `1st Wall Ball IN (Pass)`, 'PASS');
+              logEvent(`Passed 'Wall Ball IN' (1st sighting) → 1 more lap!`, 'text-cyan-300');
+              updateHUD();
+            } else {
+              trackS = S_WALLBALL_IN;
+              phase = 'ROX_PATH';
+              activeWaypoints = buildStationWaypoints(8);
+              roxTotalDistance = computePolylineLength(activeWaypoints);
+              roxDistanceTraveled = 0;
+              currentSubLabel = activeWaypoints[0]?.label || 'ENTERING 08 WALL BALLS';
+              addGatePopup(wbPt.x, wbPt.y, `2nd Wall Ball IN (ENTER!)`, 'ENTER');
+              logEvent(`Reached 'Wall Ball IN' (2nd sighting) → ENTERING 08 WALL BALLS (→)!`, 'text-cyan-400 font-bold');
+              updateHUD();
+              return;
+            }
+          }
+        }
+
+        trackS = nextS;
+      } else if (phase === 'ROX_PATH') {
+        activeWaypoints = buildStationWaypoints(currentRun);
+        const newTotal = computePolylineLength(activeWaypoints);
+        const ratio = roxTotalDistance > 0 ? roxDistanceTraveled / roxTotalDistance : 0;
+        roxTotalDistance = newTotal;
+        roxDistanceTraveled = ratio * newTotal;
+
+        const pxPerSec = Math.max(115, width * 0.16);
+        roxDistanceTraveled += pxPerSec * scaledDt;
+
+        const sample = samplePolyline(activeWaypoints, roxDistanceTraveled);
+        if (sample.label && sample.label !== currentSubLabel) {
+          currentSubLabel = sample.label;
+          updateHUD();
+        }
+
+        if (roxDistanceTraveled >= roxTotalDistance) {
+          if (currentRun < 8) {
+            const outPt = getTrackPoint(S_OUT);
+            addGatePopup(outPt.x, outPt.y, `Exit 'OUT' (↑↑)`, 'PASS');
+            logEvent(`Ran along Roxzone, exited 'OUT' (↑↑) & continued West on course.`, 'text-emerald-300');
+            if (isFullRaceMode) {
+              setupRun(currentRun + 1, true, true);
+              phase = 'TRACK';
+              trackS = S_OUT;
+            } else {
+              setupRun(currentRun, true, true);
+              phase = 'TRACK';
+              trackS = S_OUT;
+            }
+            updateHUD();
+          } else {
+            phase = 'FINISHED';
+            phaseProgress = 0;
+            const st8 = getStationRect(8);
+            addGatePopup(st8.x + st8.w + 20, st8.y + st8.h / 2, `🏆 FINISHED!`, 'ENTER');
+            logEvent(`🏆 08 Wall Balls Complete → Crossed FINISH into Recovery Zone!`, 'text-hyrox-yellow font-bold');
+            updateHUD();
+          }
+        }
+      } else if (phase === 'FINISHED') {
+        phaseProgress += scaledDt * 0.45;
+        if (phaseProgress >= 1) {
+          if (isFullRaceMode) {
+            setupRun(1, true);
+          } else {
+            setupRun(8, true);
+          }
+        }
+      }
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function getRunnerPosition() {
+      const L = getBlueprintLayout();
+      const st8 = getStationRect(8);
+
+      if (phase === 'START_TUNNEL') {
+        const mergePt = getTrackPoint(S_START_MERGE);
+        const tunnelOrigin = {
+          x: L.hallLeft + L.leftStripW * 0.52,
+          y: L.trackBottom
+        };
+        const t = easeInOutCubic(phaseProgress);
+        return {
+          x: tunnelOrigin.x + (mergePt.x - tunnelOrigin.x) * t,
+          y: tunnelOrigin.y + (mergePt.y - tunnelOrigin.y) * t
+        };
+      }
+
+      if (phase === 'TRACK') {
+        return getTrackPoint(trackS);
+      }
+
+      if (phase === 'ROX_PATH') {
+        const pts = buildStationWaypoints(currentRun);
+        const total = computePolylineLength(pts);
+        const ratio = roxTotalDistance > 0 ? Math.min(1, roxDistanceTraveled / roxTotalDistance) : 0;
+        return samplePolyline(pts, ratio * total);
+      }
+
+      const finishX = st8.x + st8.w + L.rightHallW * 0.18;
+      return { x: finishX, y: st8.y + st8.h * 0.5 };
+    }
+
+    function getTrackPoint(s) {
+      const L = getBlueprintLayout();
+      const left = L.trackLeft;
+      const right = L.trackRight;
+      const top = L.trackTop;
+      const bottom = L.trackBottom;
+      const r = L.cornerR;
+
+      const straightH = Math.max(10, (right - left) - 2 * r);
+      const straightV = Math.max(10, (bottom - top) - 2 * r);
+      const arcLen = 0.5 * Math.PI * r;
+      const totalPerim = 2 * straightH + 2 * straightV + 4 * arcLen;
+
+      // Anchor s = 0.00 above the right end of 03 Sled Pull / transition into 01 SkiErg
+      const inOffsetFromTopRight = straightH * 0.08;
+      let dist = ((s % 1) + 1) % 1 * totalPerim + inOffsetFromTopRight;
+      if (dist >= totalPerim) dist -= totalPerim;
+
+      if (dist < straightH) {
+        return { x: (right - r) - dist, y: top, angle: Math.PI };
+      }
+      dist -= straightH;
+
+      if (dist < arcLen) {
+        const theta = -Math.PI / 2 - (dist / arcLen) * (Math.PI / 2);
+        return {
+          x: (left + r) + r * Math.cos(theta),
+          y: (top + r) + r * Math.sin(theta),
+          angle: theta - Math.PI / 2
+        };
+      }
+      dist -= arcLen;
+
+      if (dist < straightV) {
+        return { x: left, y: (top + r) + dist, angle: Math.PI / 2 };
+      }
+      dist -= straightV;
+
+      if (dist < arcLen) {
+        const theta = Math.PI - (dist / arcLen) * (Math.PI / 2);
+        return {
+          x: (left + r) + r * Math.cos(theta),
+          y: (bottom - r) + r * Math.sin(theta),
+          angle: theta - Math.PI / 2
+        };
+      }
+      dist -= arcLen;
+
+      if (dist < straightH) {
+        return { x: (left + r) + dist, y: bottom, angle: 0 };
+      }
+      dist -= straightH;
+
+      if (dist < arcLen) {
+        const theta = Math.PI / 2 - (dist / arcLen) * (Math.PI / 2);
+        return {
+          x: (right - r) + r * Math.cos(theta),
+          y: (bottom - r) + r * Math.sin(theta),
+          angle: theta - Math.PI / 2
+        };
+      }
+      dist -= arcLen;
+
+      if (dist < straightV) {
+        return { x: right, y: (bottom - r) - dist, angle: -Math.PI / 2 };
+      }
+      dist -= straightV;
+
+      const theta = -(dist / arcLen) * (Math.PI / 2);
+      return {
+        x: (right - r) + r * Math.cos(theta),
+        y: (top + r) + r * Math.sin(theta),
+        angle: theta - Math.PI / 2
+      };
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+      const L = getBlueprintLayout();
+
+      // 1. Outer Architectural Hall Enclosures
+      ctx.save();
+      ctx.strokeStyle = '#4b4e54';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(L.hallLeft, L.hallTop, L.mainHallW, L.hallH);
+      ctx.strokeRect(L.rightHallX, L.hallTop, L.rightHallW, L.hallH * 0.66);
+
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '800 11px "Inter", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('LEVEL 2', L.hallLeft, L.hallBottom + 18);
+      ctx.restore();
+
+      // 2. Left-side Warm-Up & Relay Transition Strip
+      ctx.save();
+      const stripX = L.hallLeft + 4;
+      const stripW = L.leftStripW * 0.72;
+      ctx.strokeStyle = '#3f4248';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(stripX + stripW * 0.45, L.hallTop + L.hallH * 0.22, stripW * 0.55, L.hallH * 0.45);
+
+      ctx.save();
+      ctx.translate(stripX + stripW * 0.25, L.hallTop + L.hallH * 0.25);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '600 7.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('WARM-UP ZONE', 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(stripX + stripW * 0.25, L.hallTop + L.hallH * 0.55);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '600 7.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('RELAY WAITING ZONE', 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(stripX + stripW * 0.76, L.hallTop + L.hallH * 0.45);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 7.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('RELAY TRANSITION ZONE', 0, 0);
+      ctx.restore();
+      ctx.restore();
+
+      // 3. Running Track Loop
+      ctx.save();
+      roundRect(ctx, L.trackLeft, L.trackTop, L.trackW, L.trackH, L.cornerR);
+      ctx.lineWidth = L.trackLaneW + 2.5;
+      ctx.strokeStyle = '#6b7280';
+      ctx.stroke();
+
+      roundRect(ctx, L.trackLeft, L.trackTop, L.trackW, L.trackH, L.cornerR);
+      ctx.lineWidth = L.trackLaneW;
+      ctx.strokeStyle = '#2b2c2e';
+      ctx.stroke();
+
+      const hatchX = L.trackLeft + L.trackW * 0.24;
+      const hatchW = L.trackW * 0.20;
+      const hatchTop = L.trackBottom - L.trackLaneW * 0.68;
+      const hatchBot = L.trackBottom + L.trackLaneW * 0.68;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(hatchX, hatchTop, hatchW, hatchBot - hatchTop);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.2;
+      for (let hx = hatchX - 24; hx < hatchX + hatchW + 24; hx += 7) {
+        ctx.beginPath();
+        ctx.moveTo(hx, hatchBot);
+        ctx.lineTo(hx + 16, hatchTop);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#d1d5db';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('←   RUN COURSE   ←', L.trackLeft + L.trackW * 0.48, L.trackTop);
+      ctx.fillText('→   RUN COURSE   →', L.trackLeft + L.trackW * 0.68, L.trackBottom);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.font = '700 12px "JetBrains Mono", monospace';
+      ctx.fillText('↓', L.trackLeft, L.trackTop + L.trackH * 0.45);
+      ctx.fillText('↑', L.trackRight, L.trackTop + L.trackH * 0.55);
+      ctx.restore();
+
+      // 3B. Roxzone Transition Corridor aligned flush with left & right station boundaries
+      const st7Box = getStationRect(7);
+      const st1Box = getStationRect(1);
+      const roxZoneLeft = st7Box.x;
+      const roxZoneRight = st1Box.x + st1Box.w;
+      const roxZoneW = Math.max(24, roxZoneRight - roxZoneLeft);
+
+      ctx.save();
+      ctx.fillStyle = '#18191d';
+      ctx.fillRect(roxZoneLeft, L.roxCorridorTop, roxZoneW, L.roxCorridorH);
+      ctx.strokeStyle = '#3f4248';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(roxZoneLeft, L.roxCorridorTop, roxZoneW, L.roxCorridorH);
+
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(246, 235, 20, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(roxZoneLeft + 6, L.roxCorridorMidY);
+      ctx.lineTo(roxZoneRight - 6, L.roxCorridorMidY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('←  ROXZONE  ←', roxZoneLeft + roxZoneW * 0.44, L.roxCorridorMidY);
+      ctx.restore();
+
+      // 4. Right Hall: Viewing Platforms, Recovery Zone, 08 WALL BALLS, and Yellow FINISH Box
+      ctx.save();
+      const st8 = getStationRect(8);
+      const isRun8 = currentRun === 8;
+
+      const vpTopY = L.hallTop + L.hallH * 0.14;
+      const vpTopH = L.hallH * 0.08;
+      ctx.fillStyle = '#141518';
+      ctx.strokeStyle = '#3f4248';
+      ctx.lineWidth = 1;
+      ctx.fillRect(st8.x + 8, vpTopY, st8.w * 0.56, vpTopH);
+      ctx.strokeRect(st8.x + 8, vpTopY, st8.w * 0.56, vpTopH);
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '700 7px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VIEWING PLATFORM', st8.x + 8 + st8.w * 0.28, vpTopY + vpTopH / 2);
+
+      const vpBotY = st8.y + st8.h + 4;
+      const vpBotH = L.hallH * 0.08;
+      const vpBotW = st8.w * 0.42;
+      ctx.fillRect(st8.x + 8, vpBotY, vpBotW, vpBotH);
+      ctx.strokeRect(st8.x + 8, vpBotY, vpBotW, vpBotH);
+      ctx.fillText('VIEWING PLATFORM', st8.x + 8 + vpBotW / 2, vpBotY + vpBotH / 2);
+
+      ctx.fillRect(st8.x + 14 + vpBotW, vpBotY, vpBotW, vpBotH);
+      ctx.strokeRect(st8.x + 14 + vpBotW, vpBotY, vpBotW, vpBotH);
+      ctx.fillText('VIEWING PLATFORM', st8.x + 14 + vpBotW * 1.5, vpBotY + vpBotH / 2);
+
+      const recX = st8.x + st8.w - 4;
+      const recY = vpTopY;
+      const recW = L.hallRight - recX - 4;
+      const recH = (vpBotY + vpBotH) - vpTopY;
+      ctx.fillStyle = '#18191d';
+      ctx.strokeStyle = '#4b4e54';
+      ctx.fillRect(recX, recY, recW, recH);
+      ctx.strokeRect(recX, recY, recW, recH);
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillText('RECOVERY ZONE', recX + recW * 0.52, recY + 12);
+
+      ctx.fillStyle = isRun8 ? 'rgba(34, 211, 238, 0.16)' : '#222325';
+      ctx.strokeStyle = isRun8 ? '#22d3ee' : '#52555c';
+      ctx.lineWidth = isRun8 ? 1.8 : 1;
+      ctx.fillRect(st8.x, st8.y, st8.w, st8.h);
+      ctx.strokeRect(st8.x, st8.y, st8.w, st8.h);
+
+      ctx.fillStyle = isRun8 ? '#22d3ee' : '#e5e7eb';
+      ctx.font = '800 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('08 WALL BALLS', st8.x + 10, st8.y + 8);
+
+      const finW = Math.max(36, recW * 0.65);
+      const finH = st8.h * 0.36;
+      const finX = st8.x + st8.w;
+      const finY = st8.y + (st8.h - finH) / 2;
+      ctx.fillStyle = '#f6eb14';
+      ctx.fillRect(finX, finY, finW, finH);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(finX, finY, finW, finH);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = '900 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FINISH', finX + finW / 2, finY + finH / 2);
+      ctx.restore();
+
+      // 5. Interior Workout Stations (01 to 07)
+      for (let id = 1; id <= 7; id++) {
+        const box = getStationRect(id);
+        const st = STATIONS[id - 1];
+        const isCurrent = id === currentRun;
+        const isDone = isFullRaceMode && id < currentRun;
+
+        ctx.save();
+        ctx.fillStyle = isCurrent
+          ? 'rgba(246, 235, 20, 0.15)'
+          : (isDone ? 'rgba(16, 185, 129, 0.08)' : '#222325');
+        ctx.strokeStyle = isCurrent
+          ? '#f6eb14'
+          : (isDone ? '#10b981' : '#52555c');
+        ctx.lineWidth = isCurrent ? 1.8 : 1;
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+        if (id === 3) {
+          ctx.fillStyle = currentRun === 2 ? 'rgba(246, 235, 20, 0.16)' : '#191a1d';
+          ctx.fillRect(box.rightChuteX, box.y, box.chuteW, box.h + 2);
+          ctx.strokeStyle = currentRun === 2 ? '#f6eb14' : '#4b4e54';
+          ctx.lineWidth = 0.9;
+          ctx.strokeRect(box.rightChuteX, box.y, box.chuteW, box.h + 2);
+
+          ctx.fillStyle = (currentRun === 2 || currentRun === 3) ? 'rgba(246, 235, 20, 0.16)' : '#191a1d';
+          ctx.fillRect(box.leftChuteX, box.y, box.chuteW, getStationRect(2).y - box.y + getStationRect(2).h * 0.32);
+          ctx.strokeStyle = (currentRun === 2 || currentRun === 3) ? '#f6eb14' : '#4b4e54';
+          ctx.strokeRect(box.leftChuteX, box.y, box.chuteW, getStationRect(2).y - box.y + getStationRect(2).h * 0.32);
+
+          const medX = box.leftChuteX - 11;
+          const medY = box.y + 4;
+          ctx.fillStyle = '#e5e7eb';
+          ctx.fillRect(medX, medY, 10, 10);
+          ctx.fillStyle = '#0b0b0c';
+          ctx.font = '900 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('+', medX + 5, medY + 5.5);
+        }
+
+        if (id === 6) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.lineWidth = 1;
+          const uLeft = box.x + box.w * 0.27;
+          const uRight = box.x + box.w * 0.73;
+          const uTop = box.y + box.h * 0.20;
+          const uBot = box.y + box.h * 0.84;
+
+          ctx.beginPath();
+          ctx.moveTo(uLeft, uBot);
+          ctx.lineTo(uLeft, uTop);
+          ctx.lineTo(uRight, uTop);
+          ctx.lineTo(uRight, uBot);
+          ctx.moveTo(box.x + box.w * 0.50, box.y + box.h * 0.30);
+          ctx.lineTo(box.x + box.w * 0.50, box.y + box.h);
+          ctx.stroke();
+        }
+
+        if (id === 4) {
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(box.x + box.w * 0.5, box.y + 4);
+          ctx.lineTo(box.x + box.w * 0.5, box.y + box.h - 4);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = isCurrent ? '#f6eb14' : (isDone ? '#6ee7b7' : '#d1d5db');
+        const fontSize = Math.max(7.5, Math.min(9.5, box.w * 0.11));
+        ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+
+        if (id === 2 || id === 3) {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(st.short, box.x + 7, box.y + 7);
+        } else {
+          ctx.save();
+          ctx.translate(box.x + box.w / 2, box.y + box.h / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(st.short, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 5B. Three Inner Water Stations aligned to map landmarks:
+      // 1) 05 ROWING / 06 FARMERS CARRY boundary
+      // 2) 03 SLED PULL / 04 BURPEE BROAD JUMPS boundary beside '+'
+      // 3) Upper-right of 03 SLED PULL with clear gap before IN
+      ctx.save();
+      const st3 = getStationRect(3);
+      const st5 = getStationRect(5);
+      const st6 = getStationRect(6);
+      const waterLocations = [
+        (st6.x + st6.w + st5.x) * 0.5,
+        st3.leftChuteX - 16,
+        st3.x + st3.w * 0.62
+      ];
+      const waterY = st3.y - 6;
+
+      waterLocations.forEach(wx => {
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillRect(wx - 6, waterY - 6, 12, 12);
+        ctx.strokeStyle = '#0b0b0c';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(wx - 6, waterY - 6, 12, 12);
+        ctx.fillStyle = '#0b0b0c';
+        ctx.font = '800 8px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💧', wx, waterY + 0.5);
+      });
+      ctx.restore();
+
+      // 5C. Preview Planned Roxzone + Station Waypoint Route
+      if (showLapPath) {
+        const previewPts = buildStationWaypoints(currentRun);
+        if (previewPts.length > 1) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(previewPts[0].x, previewPts[0].y);
+          for (let i = 1; i < previewPts.length; i++) {
+            ctx.lineTo(previewPts[i].x, previewPts[i].y);
+          }
+          ctx.strokeStyle = currentRun === 8 ? 'rgba(34, 211, 238, 0.45)' : 'rgba(246, 235, 20, 0.42)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 5D. Shared Chute Between 05 Rowing & 04 Burpee Broad Jumps
+      const st4Chute = getStationRect(4);
+      ctx.save();
+      ctx.fillStyle = (currentRun === 4 || currentRun === 5) ? 'rgba(246, 235, 20, 0.16)' : '#191a1d';
+      ctx.fillRect(st4Chute.chuteX, st4Chute.y, st4Chute.chuteW, st4Chute.h);
+      ctx.strokeStyle = (currentRun === 4 || currentRun === 5) ? '#f6eb14' : '#4b4e54';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(st4Chute.chuteX, st4Chute.y, st4Chute.chuteW, st4Chute.h);
+      ctx.restore();
+
+      // 6. REDBULL START TUNNEL
+      ctx.save();
+      const mergePt = getTrackPoint(S_START_MERGE);
+      const tunnelX = L.hallLeft + 2;
+      const tunnelW = Math.max(44, L.leftStripW + L.trackLaneW * 0.42);
+      const tunnelH = L.trackLaneW * 1.18;
+      const tunnelY = L.trackBottom - tunnelH * 0.46;
+
+      ctx.fillStyle = '#2b2c2e';
+      ctx.fillRect(tunnelX + tunnelW - 2, L.trackBottom - L.trackLaneW / 2, Math.max(8, mergePt.x - (tunnelX + tunnelW) + 8), L.trackLaneW);
+
+      ctx.fillStyle = '#f6eb14';
+      ctx.fillRect(tunnelX, tunnelY, tunnelW, tunnelH);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tunnelX, tunnelY, tunnelW, tunnelH);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = '900 7.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('REDBULL', tunnelX + tunnelW / 2, tunnelY + tunnelH * 0.28);
+      ctx.fillText('START', tunnelX + tunnelW / 2, tunnelY + tunnelH * 0.52);
+      ctx.fillText('TUNNEL', tunnelX + tunnelW / 2, tunnelY + tunnelH * 0.76);
+
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillText('←', tunnelX + tunnelW - 10, tunnelY + tunnelH + 7);
+
+      ctx.fillStyle = '#f6eb14';
+      ctx.font = '800 13px "JetBrains Mono", monospace';
+      ctx.fillText('→', tunnelX + tunnelW + 14, L.trackBottom);
+      ctx.restore();
+
+      // 7. Compact Yellow 'IN' & 'OUT' Gates overlapping Run Course, Roxzone & Stations
+      drawBlueprintArch(S_IN, 'IN', '↓↓', '#f6eb14', targetGateType === 'IN');
+      drawBlueprintArch(S_OUT, 'OUT', '↑↑', '#f6eb14', false);
+
+      // 8. 'WALL BALL IN' Entry Gate
+      drawWallBallEntryGate(S_WALLBALL_IN, targetGateType === 'WALLBALL_IN');
+
+      // 9. Persistent Lap Path Trail
+      const runnerPos = getRunnerPosition();
+      if (isPlaying) {
+        lapHistoryTrail.push({ x: runnerPos.x, y: runnerPos.y });
+        if (lapHistoryTrail.length > 700) lapHistoryTrail.shift();
+
+        runnerTail.push({ x: runnerPos.x, y: runnerPos.y });
+        if (runnerTail.length > 26) runnerTail.shift();
+      }
+
+      if (showLapPath && lapHistoryTrail.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(lapHistoryTrail[0].x, lapHistoryTrail[0].y);
+        for (let i = 1; i < lapHistoryTrail.length; i++) {
+          ctx.lineTo(lapHistoryTrail[i].x, lapHistoryTrail[i].y);
+        }
+        ctx.strokeStyle = currentRun === 8 ? 'rgba(34, 211, 238, 0.35)' : 'rgba(246, 235, 20, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (runnerTail.length > 1) {
+        for (let i = 1; i < runnerTail.length; i++) {
+          const alpha = (i / runnerTail.length) * 0.65;
+          ctx.beginPath();
+          ctx.moveTo(runnerTail[i - 1].x, runnerTail[i - 1].y);
+          ctx.lineTo(runnerTail[i].x, runnerTail[i].y);
+          ctx.strokeStyle = currentRun === 8
+            ? `rgba(34, 211, 238, ${alpha})`
+            : `rgba(246, 235, 20, ${alpha})`;
+          ctx.lineWidth = 5 * (i / runnerTail.length);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+      }
+
+      // 10. Animated Athlete Marker + Live Badge
+      const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.25;
+      const runnerColor = currentRun === 8 ? '#22d3ee' : '#f6eb14';
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(runnerPos.x, runnerPos.y, 12 * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = currentRun === 8 ? 'rgba(34, 211, 238, 0.25)' : 'rgba(246, 235, 20, 0.25)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(runnerPos.x, runnerPos.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = runnerColor;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#0b0b0c';
+      ctx.stroke();
+
+      const badgeText = phase === 'ROX_PATH'
+        ? `ST ${STATIONS[currentRun - 1].num}`
+        : `R${currentRun} • ${sightingsCount}/${requiredSightings}`;
+      ctx.font = '800 9.5px "JetBrains Mono", monospace';
+      const bw = ctx.measureText(badgeText).width + 10;
+      const bh = 17;
+      const bx = runnerPos.x - bw / 2;
+      const by = runnerPos.y - 24;
+
+      roundRect(ctx, bx, by, bw, bh, 4);
+      ctx.fillStyle = '#0b0b0c';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = runnerColor;
+      ctx.stroke();
+
+      ctx.fillStyle = runnerColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeText, runnerPos.x, by + bh / 2);
+      ctx.restore();
+
+      // 11. Floating Gate Callout Popups
+      gatePopups.forEach(p => {
+        const progress = 1 - (p.life / p.maxLife);
+        const alpha = Math.min(1, (p.life / p.maxLife) * 1.6);
+        const liftY = progress * 20;
+
+        ctx.save();
+        ctx.font = '800 10px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(p.text).width + 14;
+        const th = 20;
+        const tx = Math.max(8, Math.min(width - tw - 8, p.x - tw / 2));
+        const ty = Math.max(8, p.y - 28 - liftY);
+
+        ctx.globalAlpha = alpha;
+        roundRect(ctx, tx, ty, tw, th, 5);
+        if (p.styleType === 'ENTER') {
+          ctx.fillStyle = '#10b981';
+        } else if (p.styleType === 'PASS') {
+          ctx.fillStyle = '#f6eb14';
+        } else {
+          ctx.fillStyle = '#27272a';
+        }
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+
+        ctx.fillStyle = p.styleType === 'IGNORE' ? '#e4e4e7' : '#000000';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.text, tx + tw / 2, ty + th / 2);
+        ctx.restore();
+      });
+    }
+
+    function drawBlueprintArch(sPos, label, arrows, color, isTarget) {
+      const pt = getTrackPoint(sPos);
+      const L = getBlueprintLayout();
+      const boxW = 20;
+      const topY = L.trackTop - L.trackLaneW * 0.25;
+      const botY = L.roxTop + 8;
+      const boxH = Math.max(24, botY - topY);
+      const midY = topY + boxH / 2;
+
+      ctx.save();
+      if (isTarget) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+      }
+      ctx.fillStyle = color;
+      ctx.fillRect(pt.x - boxW / 2, topY, boxW, boxH);
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pt.x - boxW / 2, topY, boxW, boxH);
+
+      ctx.fillStyle = '#000000';
+      ctx.font = '900 7px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(arrows, pt.x, midY - boxH * 0.20);
+      ctx.fillText(label, pt.x, midY + boxH * 0.22);
+      ctx.restore();
+    }
+
+    function drawWallBallEntryGate(sPos, isTarget) {
+      const pt = getTrackPoint(sPos);
+      const L = getBlueprintLayout();
+      const st8 = getStationRect(8);
+      const color = '#22d3ee';
+
+      ctx.save();
+      ctx.fillStyle = isTarget ? color : 'rgba(34, 211, 238, 0.55)';
+      if (isTarget) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+      }
+      ctx.fillRect(pt.x - L.trackLaneW * 0.55, pt.y - 2.5, L.trackLaneW * 1.1, 5);
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = isTarget ? color : '#9ca3af';
+      ctx.font = '900 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('→', st8.x + 8, pt.y);
+
+      const label = 'WALL BALL IN';
+      ctx.font = '800 8.5px "JetBrains Mono", monospace';
+      const pw = ctx.measureText(label).width + 10;
+      const ph = 16;
+      const px = st8.x + 16;
+      const py = pt.y - ph / 2;
+
+      roundRect(ctx, px, py, pw, ph, 4);
+      ctx.fillStyle = isTarget ? color : '#121316';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+
+      ctx.fillStyle = isTarget ? '#000000' : color;
+      ctx.fillText(label, px + pw / 2, py + ph / 2);
+      ctx.restore();
+    }
+
+    function animate(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      render();
+      requestAnimationFrame(animate);
+    }
+
+    document.querySelectorAll('.run-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-mode');
+        if (mode === 'full') {
+          isFullRaceMode = true;
+          setupRun(1, true);
+        } else {
+          isFullRaceMode = false;
+          const runNum = Number(btn.getAttribute('data-run'));
+          setupRun(runNum, true);
+        }
+      });
+    });
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      updatePlayButtons();
+    }
+
+    document.getElementById('playPauseBtn').addEventListener('click', togglePlay);
+    document.getElementById('mobilePlayBtn').addEventListener('click', togglePlay);
+
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      if (isFullRaceMode) {
+        setupRun(1, true);
+      } else {
+        setupRun(currentRun, true);
+      }
+    });
+
+    document.getElementById('toggleTrailBtn').addEventListener('click', (e) => {
+      showLapPath = !showLapPath;
+      const btn = e.currentTarget;
+      if (showLapPath) {
+        btn.textContent = '✓ Show Route Trail';
+        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25';
+      } else {
+        btn.textContent = 'Show Route Trail';
+        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-zinc-200';
+      }
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        speedMultiplier = Number(btn.getAttribute('data-speed'));
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          const active = Number(b.getAttribute('data-speed')) === speedMultiplier;
+          b.className = active
+            ? 'speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow'
+            : 'speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white';
+        });
+      });
+    });
+
+    window.onload = function () {
+      resizeCanvas();
+      setupRun(1, true);
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
