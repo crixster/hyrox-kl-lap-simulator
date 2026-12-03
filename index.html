@@ -61,19 +61,16 @@
 
   <!-- Top Header & Rule Banner -->
   <header class="border-b border-hyrox-border bg-hyrox-panel/95 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
       <!-- Brand / Title -->
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-hyrox-yellow text-black font-black flex items-center justify-center text-lg tracking-tighter shadow-lg shadow-hyrox-yellow/20">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-hyrox-yellow text-black font-black flex items-center justify-center text-base sm:text-lg tracking-tighter shadow-lg shadow-hyrox-yellow/20 shrink-0">
             HX
           </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white truncate">
               HYROX VENUE COURSE SIMULATOR
-              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-hyrox-yellow/15 text-hyrox-yellow border border-hyrox-yellow/30">
-                Level 2 Blueprint
-              </span>
             </h1>
             <p class="text-xs text-zinc-400 hidden sm:block">
               RedBull Start Tunnel → Counter-Clockwise Lap &amp; Gate Entry Logic
@@ -81,9 +78,13 @@
           </div>
         </div>
 
-        <!-- Mobile Play/Pause quick button -->
-        <div class="flex md:hidden items-center gap-2">
-          <button id="mobilePlayBtn" class="px-3 py-1.5 rounded-lg bg-hyrox-yellow text-black font-bold text-xs flex items-center gap-1.5 shadow">
+        <!-- Mobile Quick Actions -->
+        <div class="flex md:hidden items-center gap-1.5 shrink-0">
+          <button id="mobileLogToggleBtn" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 text-zinc-200 border border-zinc-700 font-mono font-bold text-[11px] flex items-center gap-1">
+            <span id="mobileLogIcon">📋</span>
+            <span id="mobileLogText">Log</span>
+          </button>
+          <button id="mobilePlayBtn" class="px-3 py-1.5 rounded-lg bg-hyrox-yellow text-black font-bold text-xs flex items-center gap-1 shadow">
             <span id="mobilePlayIcon">⏸</span>
             <span id="mobilePlayText">Pause</span>
           </button>
@@ -91,11 +92,11 @@
       </div>
 
       <!-- Active Rule Pill -->
-      <div id="ruleBanner" class="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-black/70 border border-zinc-800 shadow-inner">
-        <div id="ruleBadge" class="px-2.5 py-1 rounded-md bg-hyrox-yellow text-black font-mono font-extrabold text-xs whitespace-nowrap">
+      <div id="ruleBanner" class="flex items-center gap-2.5 sm:gap-3 px-3 py-1.5 sm:py-2 rounded-xl bg-black/70 border border-zinc-800 shadow-inner">
+        <div id="ruleBadge" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-hyrox-yellow text-black font-mono font-extrabold text-[11px] sm:text-xs whitespace-nowrap">
           RUN 1
         </div>
-        <div class="text-xs sm:text-sm font-medium text-zinc-200 leading-snug">
+        <div class="text-[11px] sm:text-sm font-medium text-zinc-200 leading-snug">
           <span id="ruleText">Start at <strong class="text-hyrox-yellow">REDBULL START TUNNEL</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">2nd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.</span>
         </div>
       </div>
@@ -103,14 +104,14 @@
   </header>
 
   <!-- Main Workspace: Canvas + Telemetry HUD -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+  <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-3 sm:py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
     
-    <!-- Left / Center: Official Venue Blueprint Canvas (8 cols on lg) -->
-    <div class="lg:col-span-8 flex flex-col bg-hyrox-panel rounded-2xl border border-hyrox-border shadow-2xl overflow-hidden relative venue-grid">
+    <!-- Left / Center: Official Venue Blueprint Canvas -->
+    <div id="canvasColumn" class="lg:col-span-8 flex flex-col bg-hyrox-panel rounded-2xl border border-hyrox-border shadow-2xl overflow-hidden relative venue-grid">
       
       <!-- Top Floating Overlay inside Canvas -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-black/80 border-b border-hyrox-border backdrop-blur-sm z-10">
-        <div class="flex items-center gap-3 sm:gap-4 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-black/80 border-b border-hyrox-border backdrop-blur-sm z-10">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs">
           <span class="flex items-center gap-1.5 text-zinc-200 font-medium">
             <span class="w-2.5 h-2.5 rounded-full bg-hyrox-yellow inline-block animate-pulse"></span>
             Athlete
@@ -125,38 +126,42 @@
           </span>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <!-- Show Lap Path Toggle -->
-          <button id="toggleTrailBtn" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25">
-            ✓ Show Route Trail
+          <button id="toggleTrailBtn" class="px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25">
+            ✓ Route Trail
+          </button>
+          <!-- Hide / Show Log Menu Toggle -->
+          <button id="toggleLogMenuBtn" class="px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-200 border-zinc-700 hover:bg-zinc-800">
+            Hide Log
           </button>
           <!-- Phase Status Badge -->
-          <div id="phaseBadge" class="font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-zinc-900 text-hyrox-yellow border border-zinc-700">
+          <div id="phaseBadge" class="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2 sm:px-2.5 py-1 rounded-md bg-zinc-900 text-hyrox-yellow border border-zinc-700 max-w-[160px] sm:max-w-none truncate">
             REDBULL START TUNNEL
           </div>
         </div>
       </div>
 
       <!-- Canvas Container -->
-      <div id="canvasWrapper" class="relative w-full flex-1 min-h-[340px] sm:min-h-[430px] lg:min-h-[490px] bg-[#0b0b0c]">
+      <div id="canvasWrapper" class="relative w-full flex-1 min-h-[270px] sm:min-h-[410px] lg:min-h-[490px] bg-[#0b0b0c]">
         <canvas id="hyroxCanvas"></canvas>
 
         <!-- Floating Live Gate Sightings Pill Overlay (Bottom Left of Canvas) -->
-        <div class="absolute bottom-3 left-3 right-3 sm:right-auto pointer-events-none flex flex-wrap items-center gap-2">
-          <div class="bg-[#121316]/95 border border-zinc-700/90 backdrop-blur-md rounded-xl px-3.5 py-2 shadow-xl flex items-center gap-3">
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-3 sm:left-3 sm:right-auto pointer-events-none flex flex-wrap items-center gap-2">
+          <div class="bg-[#121316]/95 border border-zinc-700/90 backdrop-blur-md rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 shadow-xl flex flex-wrap items-center gap-2 sm:gap-3 max-w-full">
             <div>
-              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Target Gate</div>
-              <div id="hudTargetGate" class="text-xs sm:text-sm font-extrabold text-hyrox-yellow font-mono">'IN' ARCH</div>
+              <div class="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-zinc-400">Target Gate</div>
+              <div id="hudTargetGate" class="text-[11px] sm:text-sm font-extrabold text-hyrox-yellow font-mono">'IN' ARCH (↓↓)</div>
             </div>
-            <div class="h-7 w-[1px] bg-zinc-800"></div>
+            <div class="h-6 sm:h-7 w-[1px] bg-zinc-800"></div>
             <div>
-              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Sightings</div>
-              <div class="flex items-center gap-1.5 mt-0.5" id="sightingPips">
+              <div class="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-zinc-400">Sightings</div>
+              <div class="flex items-center gap-1 mt-0.5" id="sightingPips">
                 <!-- Pips dynamically injected -->
               </div>
             </div>
-            <div class="h-7 w-[1px] bg-zinc-800"></div>
-            <div>
+            <div class="h-6 sm:h-7 w-[1px] bg-zinc-800 hidden xs:block sm:block"></div>
+            <div class="hidden sm:block">
               <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Next Action</div>
               <div id="hudNextAction" class="text-xs font-bold text-white">Exit Tunnel → East</div>
             </div>
@@ -165,48 +170,48 @@
       </div>
     </div>
 
-    <!-- Right: Telemetry, Gate Log & Station Breakdown (4 cols on lg) -->
-    <div class="lg:col-span-4 flex flex-col gap-4">
+    <!-- Right: Telemetry, Gate Log & Rules Menu (Hidden by default on mobile) -->
+    <aside id="logSidebar" class="hidden lg:flex lg:col-span-4 flex-col gap-3 sm:gap-4">
       
       <!-- Live Gate Sighting Telemetry Card -->
-      <div class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-4 shadow-xl">
-        <div class="flex items-center justify-between mb-3">
+      <div class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-3.5 sm:p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2.5 sm:mb-3">
           <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Live Telemetry &amp; Gate Log</h2>
           <span id="runProgressLabel" class="text-xs font-mono font-bold text-hyrox-yellow">Run 1 of 8</span>
         </div>
 
         <!-- Big Counter Box -->
         <div class="grid grid-cols-2 gap-2.5 mb-3">
-          <div class="bg-black/70 border border-zinc-800 rounded-xl p-3">
+          <div class="bg-black/70 border border-zinc-800 rounded-xl p-2.5 sm:p-3">
             <div class="text-[11px] text-zinc-400 font-medium">Gate Sighting</div>
             <div class="flex items-baseline gap-1.5 mt-1">
               <span id="bigSightCount" class="text-2xl sm:text-3xl font-black font-mono text-white">0</span>
               <span id="bigSightTarget" class="text-xs font-mono text-zinc-500">/ 2 required</span>
             </div>
           </div>
-          <div class="bg-black/70 border border-zinc-800 rounded-xl p-3">
+          <div class="bg-black/70 border border-zinc-800 rounded-xl p-2.5 sm:p-3">
             <div class="text-[11px] text-zinc-400 font-medium">Target Station</div>
-            <div id="targetWorkoutName" class="text-sm sm:text-base font-extrabold text-hyrox-yellow mt-1.5 truncate">
+            <div id="targetWorkoutName" class="text-xs sm:text-base font-extrabold text-hyrox-yellow mt-1.5 truncate">
               01. SkiErg (1000m)
             </div>
           </div>
         </div>
 
         <!-- Event Log Feed -->
-        <div id="eventLog" class="space-y-1.5 max-h-36 overflow-y-auto pr-1 text-xs font-mono">
+        <div id="eventLog" class="space-y-1.5 max-h-40 sm:max-h-36 overflow-y-auto pr-1 text-xs font-mono">
           <!-- Populated dynamically -->
         </div>
       </div>
 
       <!-- The 3 Golden Rules Reference Card -->
-      <div class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-4 shadow-xl flex-1 flex flex-col justify-between">
+      <div class="bg-hyrox-panel rounded-2xl border border-hyrox-border p-3.5 sm:p-4 shadow-xl flex-1 flex flex-col justify-between">
         <div>
-          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 mb-3">Blueprint Navigation Rules</h2>
-          <div class="space-y-2.5 text-xs">
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 mb-2.5 sm:mb-3">Course Navigation Rules</h2>
+          <div class="space-y-2 text-xs">
             <div id="cardRule1" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
-              <div class="flex items-center justify-between font-bold text-white mb-0.5">
+              <div class="flex items-center justify-between font-bold text-white mb-0.5 gap-2">
                 <span>RUN 1 (RedBull Start Tunnel)</span>
-                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-hyrox-yellow/20 text-hyrox-yellow">2nd 'IN'</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-hyrox-yellow/20 text-hyrox-yellow shrink-0">2nd 'IN'</span>
               </div>
               <p class="text-zinc-400 leading-relaxed">
                 Start at <span class="text-hyrox-yellow font-semibold">REDBULL START TUNNEL</span> → East → North → West. Pass <span class="text-hyrox-yellow font-semibold">'IN'</span> (#1), run 1 full loop, enter <strong class="text-white">'IN' (↓↓) on #2</strong> → Roxzone → Station 01 → exit <strong class="text-white">'OUT'</strong>.
@@ -214,9 +219,9 @@
             </div>
 
             <div id="cardRule2to7" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
-              <div class="flex items-center justify-between font-bold text-white mb-0.5">
+              <div class="flex items-center justify-between font-bold text-white mb-0.5 gap-2">
                 <span>RUNS 2 – 7 (From Top-Left 'OUT')</span>
-                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">3rd 'IN'</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">3rd 'IN'</span>
               </div>
               <p class="text-zinc-400 leading-relaxed">
                 Exit <span class="text-hyrox-yellow font-semibold">'OUT' (↑↑)</span> (0 sightings). Count <strong class="text-white">only 'IN'</strong>: pass #1, pass #2, enter <strong class="text-white">'IN' (↓↓) on #3</strong> → Roxzone → Station → exit <strong class="text-white">'OUT'</strong>.
@@ -224,9 +229,9 @@
             </div>
 
             <div id="cardRule8" class="p-2.5 rounded-xl border transition-all duration-200 bg-zinc-900/60 border-zinc-800">
-              <div class="flex items-center justify-between font-bold text-white mb-0.5">
+              <div class="flex items-center justify-between font-bold text-white mb-0.5 gap-2">
                 <span>RUN 8 (Final Run to 08 Wall Balls)</span>
-                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">2nd 'Wall Ball IN'</span>
+                <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 shrink-0">2nd 'Wall Ball IN'</span>
               </div>
               <p class="text-zinc-400 leading-relaxed">
                 Exit <span class="text-hyrox-yellow font-semibold">'OUT'</span>, ignore regular <span class="text-zinc-300">'IN'</span>, pass <span class="text-cyan-400 font-semibold">'WALL BALL IN' (→)</span> (#1), run 1 lap, enter <strong class="text-white">08 WALL BALLS on #2</strong> → <span class="text-hyrox-yellow font-semibold">FINISH</span>!
@@ -235,68 +240,68 @@
           </div>
         </div>
 
-        <div class="mt-3 pt-3 border-t border-zinc-800/80 text-[11px] text-zinc-400 flex items-center justify-between">
+        <div class="mt-3 pt-2.5 border-t border-zinc-800/80 text-[11px] text-zinc-400 flex items-center justify-between">
           <span>Flow: <strong class="text-zinc-200">Counter-Clockwise (← Top / → Bottom)</strong></span>
-          <span>Level 2 Hall</span>
+          <span>Main Hall</span>
         </div>
       </div>
-    </div>
+    </aside>
   </main>
 
   <!-- Bottom Control Bar: Run Selector + Playback & Speed -->
   <footer class="border-t border-hyrox-border bg-hyrox-panel/95 backdrop-blur-md sticky bottom-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-2.5 sm:py-3 flex flex-col md:flex-row items-center justify-between gap-2.5 sm:gap-3">
       
       <!-- Run Selector Pills -->
-      <div class="w-full md:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-        <button data-mode="full" class="run-btn px-3 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-700">
+      <div class="w-full md:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
+        <button data-mode="full" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-200 hover:bg-zinc-800 border border-zinc-700 shrink-0">
           ▶ Full Race (1–8)
         </button>
         <div class="h-5 w-[1px] bg-zinc-800 mx-0.5 shrink-0"></div>
-        <button data-run="1" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-hyrox-yellow text-black shadow-md shadow-hyrox-yellow/20">
+        <button data-run="1" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-hyrox-yellow text-black shadow-md shadow-hyrox-yellow/20 shrink-0">
           Run 1
         </button>
-        <button data-run="2" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="2" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 2
         </button>
-        <button data-run="3" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="3" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 3
         </button>
-        <button data-run="4" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="4" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 4
         </button>
-        <button data-run="5" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="5" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 5
         </button>
-        <button data-run="6" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="6" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 6
         </button>
-        <button data-run="7" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="7" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 7
         </button>
-        <button data-run="8" class="run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+        <button data-run="8" class="run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0">
           Run 8
         </button>
       </div>
 
       <!-- Playback & Speed Controls -->
       <div class="w-full md:w-auto flex items-center justify-between md:justify-end gap-2">
-        <div class="flex items-center gap-2">
-          <button id="playPauseBtn" class="px-4 py-2 rounded-xl bg-hyrox-yellow hover:bg-hyrox-amber text-black font-bold text-xs flex items-center gap-1.5 transition-colors shadow-lg shadow-hyrox-yellow/10">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="playPauseBtn" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-hyrox-yellow hover:bg-hyrox-amber text-black font-bold text-xs flex items-center gap-1.5 transition-colors shadow-lg shadow-hyrox-yellow/10">
             <span id="playIcon">⏸</span>
             <span id="playText">Pause</span>
           </button>
-          <button id="restartBtn" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-semibold text-xs border border-zinc-700 transition-colors" title="Restart current run">
+          <button id="restartBtn" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-semibold text-xs border border-zinc-700 transition-colors" title="Restart current run">
             ↺ Restart
           </button>
         </div>
 
         <!-- Speed Toggle -->
         <div class="flex items-center bg-black p-1 rounded-xl border border-zinc-800">
-          <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow">1x</button>
-          <button data-speed="2" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">2x</button>
-          <button data-speed="4" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">4x</button>
-          <button data-speed="8" class="speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">8x</button>
+          <button data-speed="1" class="speed-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow">1x</button>
+          <button data-speed="2" class="speed-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">2x</button>
+          <button data-speed="4" class="speed-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">4x</button>
+          <button data-speed="8" class="speed-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white">8x</button>
         </div>
       </div>
 
@@ -330,6 +335,10 @@
     const canvas = document.getElementById('hyroxCanvas');
     const ctx = canvas.getContext('2d');
     const wrapper = document.getElementById('canvasWrapper');
+    const canvasColumn = document.getElementById('canvasColumn');
+    const logSidebar = document.getElementById('logSidebar');
+    const toggleLogMenuBtn = document.getElementById('toggleLogMenuBtn');
+    const mobileLogToggleBtn = document.getElementById('mobileLogToggleBtn');
 
     let width = 960;
     let height = 460;
@@ -337,6 +346,7 @@
 
     let isPlaying = true;
     let showLapPath = true;
+    let isLogMenuVisible = window.innerWidth >= 1024;
     let speedMultiplier = 1;
     let isFullRaceMode = false;
     let currentRun = 1;
@@ -375,20 +385,58 @@
 
     function resizeCanvas() {
       const rect = wrapper.getBoundingClientRect();
-      width = Math.max(320, rect.width);
-      height = Math.max(300, rect.height);
+      width = Math.max(280, rect.width);
+      height = Math.max(240, rect.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    window.addEventListener('resize', resizeCanvas);
+    function applyLogMenuVisibility() {
+      const isDesktop = window.innerWidth >= 1024;
+      if (isLogMenuVisible) {
+        logSidebar.classList.remove('hidden');
+        logSidebar.classList.add('flex');
+        if (isDesktop) {
+          canvasColumn.classList.remove('lg:col-span-12');
+          canvasColumn.classList.add('lg:col-span-8');
+        }
+        toggleLogMenuBtn.textContent = 'Hide Log';
+        toggleLogMenuBtn.className = 'px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25';
+        document.getElementById('mobileLogText').textContent = 'Hide';
+      } else {
+        logSidebar.classList.add('hidden');
+        logSidebar.classList.remove('flex');
+        canvasColumn.classList.remove('lg:col-span-8');
+        canvasColumn.classList.add('lg:col-span-12');
+        toggleLogMenuBtn.textContent = 'Show Log';
+        toggleLogMenuBtn.className = 'px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800';
+        document.getElementById('mobileLogText').textContent = 'Log';
+      }
+      requestAnimationFrame(resizeCanvas);
+    }
+
+    function toggleLogMenu() {
+      isLogMenuVisible = !isLogMenuVisible;
+      applyLogMenuVisibility();
+    }
+
+    toggleLogMenuBtn.addEventListener('click', toggleLogMenu);
+    mobileLogToggleBtn.addEventListener('click', toggleLogMenu);
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024 && !logSidebar.classList.contains('lg:flex')) {
+        logSidebar.classList.add('lg:flex');
+      }
+      resizeCanvas();
+    });
 
     function getBlueprintLayout() {
-      const marginX = Math.max(16, width * 0.025);
-      const marginTop = Math.max(24, height * 0.065);
-      const marginBottom = Math.max(46, height * 0.12);
+      const isCompact = width < 520;
+      const marginX = isCompact ? Math.max(8, width * 0.015) : Math.max(16, width * 0.025);
+      const marginTop = isCompact ? Math.max(14, height * 0.045) : Math.max(24, height * 0.065);
+      const marginBottom = isCompact ? Math.max(44, height * 0.14) : Math.max(46, height * 0.12);
 
       const hallLeft = marginX;
       const hallTop = marginTop;
@@ -402,28 +450,28 @@
       const rightHallX = mainHallRight;
       const rightHallW = hallW - mainHallW;
 
-      const leftStripW = Math.max(24, mainHallW * 0.055);
-      const trackLaneW = Math.max(20, Math.min(34, Math.min(mainHallW, hallH) * 0.088));
+      const leftStripW = Math.max(18, mainHallW * 0.055);
+      const trackLaneW = Math.max(15, Math.min(34, Math.min(mainHallW, hallH) * 0.088));
 
       const trackLeft = hallLeft + leftStripW + trackLaneW * 0.55;
       const trackRight = mainHallRight - trackLaneW * 0.72;
       const trackTop = hallTop + trackLaneW * 0.82;
       const trackBottom = hallBottom - trackLaneW * 0.78;
-      const trackW = Math.max(60, trackRight - trackLeft);
-      const trackH = Math.max(60, trackBottom - trackTop);
+      const trackW = Math.max(50, trackRight - trackLeft);
+      const trackH = Math.max(50, trackBottom - trackTop);
       const cornerR = Math.min(trackW, trackH) * 0.19;
 
       const innerPad = trackLaneW * 0.54;
       const roxCorridorTop = trackTop + innerPad;
-      const roxCorridorH = Math.max(18, trackLaneW * 0.68);
+      const roxCorridorH = Math.max(14, trackLaneW * 0.68);
       const roxCorridorMidY = roxCorridorTop + roxCorridorH * 0.5;
 
       const roxLeft = trackLeft + innerPad;
       const roxRight = trackRight - innerPad;
       const roxTop = roxCorridorTop + roxCorridorH;
       const roxBottom = trackBottom - innerPad;
-      const roxW = Math.max(40, roxRight - roxLeft);
-      const roxH = Math.max(40, roxBottom - roxTop);
+      const roxW = Math.max(36, roxRight - roxLeft);
+      const roxH = Math.max(36, roxBottom - roxTop);
 
       return {
         hallLeft, hallTop, hallW, hallH, hallBottom, hallRight,
@@ -437,8 +485,8 @@
 
     function getStationRect(stationId) {
       const L = getBlueprintLayout();
-      const pad = 4;
-      const gap = 4;
+      const pad = width < 520 ? 2 : 4;
+      const gap = width < 520 ? 2 : 4;
 
       if (stationId === 8) {
         const wbX = L.rightHallX + 4;
@@ -465,7 +513,7 @@
       }
 
       const sledCol = colX[4];
-      const chuteW = Math.max(9, sledCol.w * 0.085);
+      const chuteW = Math.max(6, sledCol.w * 0.085);
       const sledMainX = sledCol.x + chuteW;
       const sledMainW = sledCol.w - chuteW * 2;
 
@@ -685,7 +733,6 @@
         pushPt(exitLaneX, corY, 'ROXZONE → OUT');
       }
 
-      // Run along Roxzone corridor to OUT gate, exit up slightly through OUT, then join run course
       pushPt(outPt.x, corY, 'ROXZONE → OUT GATE');
       pushPt(outPt.x, outPt.y + 3, 'EXITING OUT (↑↑)');
       pushPt(outPt.x, outPt.y - 4, 'EXITING OUT (↑↑)');
@@ -808,15 +855,15 @@
       if (currentRun === 1) {
         ruleText.innerHTML = `Start at <strong class="text-hyrox-yellow">REDBULL START TUNNEL</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">2nd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
         hudTargetGate.textContent = `'IN' ARCH (↓↓)`;
-        hudTargetGate.className = 'text-xs sm:text-sm font-extrabold text-hyrox-yellow font-mono';
+        hudTargetGate.className = 'text-[11px] sm:text-sm font-extrabold text-hyrox-yellow font-mono';
       } else if (currentRun <= 7) {
         ruleText.innerHTML = `Run ${currentRun}: Exit <strong class="text-hyrox-yellow">'OUT'</strong> → Go <strong class="text-hyrox-yellow">IN</strong> the <strong class="underline decoration-hyrox-yellow/60">3rd time</strong> you see <span class="font-mono text-hyrox-yellow">'IN'</span>.`;
         hudTargetGate.textContent = `'IN' ARCH (↓↓)`;
-        hudTargetGate.className = 'text-xs sm:text-sm font-extrabold text-hyrox-yellow font-mono';
+        hudTargetGate.className = 'text-[11px] sm:text-sm font-extrabold text-hyrox-yellow font-mono';
       } else {
         ruleText.innerHTML = `Run 8: Exit <strong class="text-hyrox-yellow">'OUT'</strong> → Go <strong class="text-cyan-400">IN</strong> the <strong class="underline decoration-cyan-400/60">2nd time</strong> you see <span class="font-mono text-cyan-400">'Wall Ball IN'</span>.`;
         hudTargetGate.textContent = `'WALL BALL IN' (→)`;
-        hudTargetGate.className = 'text-xs sm:text-sm font-extrabold text-cyan-400 font-mono';
+        hudTargetGate.className = 'text-[11px] sm:text-sm font-extrabold text-cyan-400 font-mono';
       }
 
       bigSightCount.textContent = sightingsCount;
@@ -827,7 +874,7 @@
         const isEntryPip = i === requiredSightings;
         const filled = sightingsCount >= i;
         const pip = document.createElement('span');
-        pip.className = `px-2 py-0.5 rounded text-[11px] font-mono font-bold border transition-all ${
+        pip.className = `px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono font-bold border transition-all ${
           filled
             ? (isEntryPip
                 ? 'bg-emerald-400 text-black border-emerald-300 scale-105 shadow'
@@ -865,9 +912,9 @@
         const isActive = (mode === 'full' && isFullRaceMode) || (!isFullRaceMode && run === currentRun);
 
         if (isActive) {
-          btn.className = 'run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-hyrox-yellow text-black shadow-md shadow-hyrox-yellow/25';
+          btn.className = 'run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-hyrox-yellow text-black shadow-md shadow-hyrox-yellow/25 shrink-0';
         } else {
-          btn.className = 'run-btn px-3 py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800';
+          btn.className = 'run-btn px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-mono font-bold text-xs whitespace-nowrap transition-all bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800 shrink-0';
         }
       });
     }
@@ -974,7 +1021,7 @@
         roxTotalDistance = newTotal;
         roxDistanceTraveled = ratio * newTotal;
 
-        const pxPerSec = Math.max(115, width * 0.16);
+        const pxPerSec = Math.max(105, width * 0.16);
         roxDistanceTraveled += pxPerSec * scaledDt;
 
         const sample = samplePolyline(activeWaypoints, roxDistanceTraveled);
@@ -1068,7 +1115,6 @@
       const arcLen = 0.5 * Math.PI * r;
       const totalPerim = 2 * straightH + 2 * straightV + 4 * arcLen;
 
-      // Anchor s = 0.00 above the right end of 03 Sled Pull / transition into 01 SkiErg
       const inOffsetFromTopRight = straightH * 0.08;
       let dist = ((s % 1) + 1) % 1 * totalPerim + inOffsetFromTopRight;
       if (dist >= totalPerim) dist -= totalPerim;
@@ -1149,6 +1195,7 @@
     function render() {
       ctx.clearRect(0, 0, width, height);
       const L = getBlueprintLayout();
+      const compact = width < 520;
 
       // 1. Outer Architectural Hall Enclosures
       ctx.save();
@@ -1156,47 +1203,44 @@
       ctx.lineWidth = 1.2;
       ctx.strokeRect(L.hallLeft, L.hallTop, L.mainHallW, L.hallH);
       ctx.strokeRect(L.rightHallX, L.hallTop, L.rightHallW, L.hallH * 0.66);
-
-      ctx.fillStyle = '#e5e7eb';
-      ctx.font = '800 11px "Inter", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('LEVEL 2', L.hallLeft, L.hallBottom + 18);
       ctx.restore();
 
       // 2. Left-side Warm-Up & Relay Transition Strip
       ctx.save();
-      const stripX = L.hallLeft + 4;
+      const stripX = L.hallLeft + 3;
       const stripW = L.leftStripW * 0.72;
       ctx.strokeStyle = '#3f4248';
       ctx.lineWidth = 1;
       ctx.strokeRect(stripX + stripW * 0.45, L.hallTop + L.hallH * 0.22, stripW * 0.55, L.hallH * 0.45);
 
-      ctx.save();
-      ctx.translate(stripX + stripW * 0.25, L.hallTop + L.hallH * 0.25);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '600 7.5px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('WARM-UP ZONE', 0, 0);
-      ctx.restore();
+      if (!compact) {
+        ctx.save();
+        ctx.translate(stripX + stripW * 0.25, L.hallTop + L.hallH * 0.25);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '600 7.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('WARM-UP ZONE', 0, 0);
+        ctx.restore();
 
-      ctx.save();
-      ctx.translate(stripX + stripW * 0.25, L.hallTop + L.hallH * 0.55);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '600 7.5px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('RELAY WAITING ZONE', 0, 0);
-      ctx.restore();
+        ctx.save();
+        ctx.translate(stripX + stripW * 0.25, L.hallTop + L.hallH * 0.55);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '600 7.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('RELAY WAITING ZONE', 0, 0);
+        ctx.restore();
 
-      ctx.save();
-      ctx.translate(stripX + stripW * 0.76, L.hallTop + L.hallH * 0.45);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '700 7.5px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('RELAY TRANSITION ZONE', 0, 0);
-      ctx.restore();
+        ctx.save();
+        ctx.translate(stripX + stripW * 0.76, L.hallTop + L.hallH * 0.45);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 7.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('RELAY TRANSITION ZONE', 0, 0);
+        ctx.restore();
+      }
       ctx.restore();
 
       // 3. Running Track Loop
@@ -1230,19 +1274,19 @@
       ctx.restore();
 
       ctx.fillStyle = '#d1d5db';
-      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.font = `700 ${compact ? 7 : 8.5}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('←   RUN COURSE   ←', L.trackLeft + L.trackW * 0.48, L.trackTop);
-      ctx.fillText('→   RUN COURSE   →', L.trackLeft + L.trackW * 0.68, L.trackBottom);
+      ctx.fillText('←  RUN COURSE  ←', L.trackLeft + L.trackW * 0.48, L.trackTop);
+      ctx.fillText('→  RUN COURSE  →', L.trackLeft + L.trackW * 0.68, L.trackBottom);
 
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.font = '700 12px "JetBrains Mono", monospace';
+      ctx.font = '700 11px "JetBrains Mono", monospace';
       ctx.fillText('↓', L.trackLeft, L.trackTop + L.trackH * 0.45);
       ctx.fillText('↑', L.trackRight, L.trackTop + L.trackH * 0.55);
       ctx.restore();
 
-      // 3B. Roxzone Transition Corridor aligned flush with left & right station boundaries
+      // 3B. Roxzone Transition Corridor
       const st7Box = getStationRect(7);
       const st1Box = getStationRect(1);
       const roxZoneLeft = st7Box.x;
@@ -1267,10 +1311,10 @@
       ctx.restore();
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.font = `700 ${compact ? 7 : 9}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('←  ROXZONE  ←', roxZoneLeft + roxZoneW * 0.44, L.roxCorridorMidY);
+      ctx.fillText('← ROXZONE ←', roxZoneLeft + roxZoneW * 0.44, L.roxCorridorMidY);
       ctx.restore();
 
       // 4. Right Hall: Viewing Platforms, Recovery Zone, 08 WALL BALLS, and Yellow FINISH Box
@@ -1283,35 +1327,44 @@
       ctx.fillStyle = '#141518';
       ctx.strokeStyle = '#3f4248';
       ctx.lineWidth = 1;
-      ctx.fillRect(st8.x + 8, vpTopY, st8.w * 0.56, vpTopH);
-      ctx.strokeRect(st8.x + 8, vpTopY, st8.w * 0.56, vpTopH);
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '700 7px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('VIEWING PLATFORM', st8.x + 8 + st8.w * 0.28, vpTopY + vpTopH / 2);
+      ctx.fillRect(st8.x + 6, vpTopY, st8.w * 0.56, vpTopH);
+      ctx.strokeRect(st8.x + 6, vpTopY, st8.w * 0.56, vpTopH);
 
       const vpBotY = st8.y + st8.h + 4;
       const vpBotH = L.hallH * 0.08;
       const vpBotW = st8.w * 0.42;
-      ctx.fillRect(st8.x + 8, vpBotY, vpBotW, vpBotH);
-      ctx.strokeRect(st8.x + 8, vpBotY, vpBotW, vpBotH);
-      ctx.fillText('VIEWING PLATFORM', st8.x + 8 + vpBotW / 2, vpBotY + vpBotH / 2);
+      ctx.fillRect(st8.x + 6, vpBotY, vpBotW, vpBotH);
+      ctx.strokeRect(st8.x + 6, vpBotY, vpBotW, vpBotH);
 
-      ctx.fillRect(st8.x + 14 + vpBotW, vpBotY, vpBotW, vpBotH);
-      ctx.strokeRect(st8.x + 14 + vpBotW, vpBotY, vpBotW, vpBotH);
-      ctx.fillText('VIEWING PLATFORM', st8.x + 14 + vpBotW * 1.5, vpBotY + vpBotH / 2);
+      ctx.fillRect(st8.x + 10 + vpBotW, vpBotY, vpBotW, vpBotH);
+      ctx.strokeRect(st8.x + 10 + vpBotW, vpBotY, vpBotW, vpBotH);
+
+      if (!compact) {
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '700 7px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VIEWING PLATFORM', st8.x + 6 + st8.w * 0.28, vpTopY + vpTopH / 2);
+        ctx.fillText('VIEWING PLATFORM', st8.x + 6 + vpBotW / 2, vpBotY + vpBotH / 2);
+        ctx.fillText('VIEWING PLATFORM', st8.x + 10 + vpBotW * 1.5, vpBotY + vpBotH / 2);
+      }
 
       const recX = st8.x + st8.w - 4;
       const recY = vpTopY;
-      const recW = L.hallRight - recX - 4;
+      const recW = Math.max(24, L.hallRight - recX - 3);
       const recH = (vpBotY + vpBotH) - vpTopY;
       ctx.fillStyle = '#18191d';
       ctx.strokeStyle = '#4b4e54';
       ctx.fillRect(recX, recY, recW, recH);
       ctx.strokeRect(recX, recY, recW, recH);
-      ctx.fillStyle = '#9ca3af';
-      ctx.fillText('RECOVERY ZONE', recX + recW * 0.52, recY + 12);
+
+      if (!compact) {
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '700 7px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('RECOVERY ZONE', recX + recW * 0.52, recY + 12);
+      }
 
       ctx.fillStyle = isRun8 ? 'rgba(34, 211, 238, 0.16)' : '#222325';
       ctx.strokeStyle = isRun8 ? '#22d3ee' : '#52555c';
@@ -1320,12 +1373,12 @@
       ctx.strokeRect(st8.x, st8.y, st8.w, st8.h);
 
       ctx.fillStyle = isRun8 ? '#22d3ee' : '#e5e7eb';
-      ctx.font = '800 9.5px "JetBrains Mono", monospace';
+      ctx.font = `800 ${compact ? 7 : 9.5}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('08 WALL BALLS', st8.x + 10, st8.y + 8);
+      ctx.fillText(compact ? '08 WB' : '08 WALL BALLS', st8.x + 6, st8.y + 6);
 
-      const finW = Math.max(36, recW * 0.65);
+      const finW = Math.max(28, recW * 0.65);
       const finH = st8.h * 0.36;
       const finX = st8.x + st8.w;
       const finY = st8.y + (st8.h - finH) / 2;
@@ -1336,7 +1389,7 @@
       ctx.strokeRect(finX, finY, finW, finH);
 
       ctx.fillStyle = '#000000';
-      ctx.font = '900 8.5px "JetBrains Mono", monospace';
+      ctx.font = `900 ${compact ? 7 : 8.5}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('FINISH', finX + finW / 2, finY + finH / 2);
@@ -1372,15 +1425,15 @@
           ctx.strokeStyle = (currentRun === 2 || currentRun === 3) ? '#f6eb14' : '#4b4e54';
           ctx.strokeRect(box.leftChuteX, box.y, box.chuteW, getStationRect(2).y - box.y + getStationRect(2).h * 0.32);
 
-          const medX = box.leftChuteX - 11;
+          const medX = box.leftChuteX - 10;
           const medY = box.y + 4;
           ctx.fillStyle = '#e5e7eb';
-          ctx.fillRect(medX, medY, 10, 10);
+          ctx.fillRect(medX, medY, 9, 9);
           ctx.fillStyle = '#0b0b0c';
-          ctx.font = '900 9px "JetBrains Mono", monospace';
+          ctx.font = '900 8px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('+', medX + 5, medY + 5.5);
+          ctx.fillText('+', medX + 4.5, medY + 5);
         }
 
         if (id === 6) {
@@ -1414,13 +1467,13 @@
         }
 
         ctx.fillStyle = isCurrent ? '#f6eb14' : (isDone ? '#6ee7b7' : '#d1d5db');
-        const fontSize = Math.max(7.5, Math.min(9.5, box.w * 0.11));
+        const fontSize = Math.max(6.5, Math.min(9.5, box.w * 0.11));
         ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
 
         if (id === 2 || id === 3) {
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
-          ctx.fillText(st.short, box.x + 7, box.y + 7);
+          ctx.fillText(st.short, box.x + 5, box.y + 5);
         } else {
           ctx.save();
           ctx.translate(box.x + box.w / 2, box.y + box.h / 2);
@@ -1433,29 +1486,26 @@
         ctx.restore();
       }
 
-      // 5B. Three Inner Water Stations aligned to map landmarks:
-      // 1) 05 ROWING / 06 FARMERS CARRY boundary
-      // 2) 03 SLED PULL / 04 BURPEE BROAD JUMPS boundary beside '+'
-      // 3) Upper-right of 03 SLED PULL with clear gap before IN
+      // 5B. Three Inner Water Stations
       ctx.save();
       const st3 = getStationRect(3);
       const st5 = getStationRect(5);
       const st6 = getStationRect(6);
       const waterLocations = [
         (st6.x + st6.w + st5.x) * 0.5,
-        st3.leftChuteX - 16,
+        st3.leftChuteX - 15,
         st3.x + st3.w * 0.62
       ];
       const waterY = st3.y - 6;
 
       waterLocations.forEach(wx => {
         ctx.fillStyle = '#e5e7eb';
-        ctx.fillRect(wx - 6, waterY - 6, 12, 12);
+        ctx.fillRect(wx - 5.5, waterY - 5.5, 11, 11);
         ctx.strokeStyle = '#0b0b0c';
         ctx.lineWidth = 0.8;
-        ctx.strokeRect(wx - 6, waterY - 6, 12, 12);
+        ctx.strokeRect(wx - 5.5, waterY - 5.5, 11, 11);
         ctx.fillStyle = '#0b0b0c';
-        ctx.font = '800 8px "Inter", sans-serif';
+        ctx.font = '800 7.5px "Inter", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('💧', wx, waterY + 0.5);
@@ -1494,7 +1544,7 @@
       ctx.save();
       const mergePt = getTrackPoint(S_START_MERGE);
       const tunnelX = L.hallLeft + 2;
-      const tunnelW = Math.max(44, L.leftStripW + L.trackLaneW * 0.42);
+      const tunnelW = Math.max(36, L.leftStripW + L.trackLaneW * 0.42);
       const tunnelH = L.trackLaneW * 1.18;
       const tunnelY = L.trackBottom - tunnelH * 0.46;
 
@@ -1508,20 +1558,16 @@
       ctx.strokeRect(tunnelX, tunnelY, tunnelW, tunnelH);
 
       ctx.fillStyle = '#000000';
-      ctx.font = '900 7.5px "JetBrains Mono", monospace';
+      ctx.font = `900 ${compact ? 6 : 7.5}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('REDBULL', tunnelX + tunnelW / 2, tunnelY + tunnelH * 0.28);
       ctx.fillText('START', tunnelX + tunnelW / 2, tunnelY + tunnelH * 0.52);
       ctx.fillText('TUNNEL', tunnelX + tunnelW / 2, tunnelY + tunnelH * 0.76);
 
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '700 9px "JetBrains Mono", monospace';
-      ctx.fillText('←', tunnelX + tunnelW - 10, tunnelY + tunnelH + 7);
-
       ctx.fillStyle = '#f6eb14';
-      ctx.font = '800 13px "JetBrains Mono", monospace';
-      ctx.fillText('→', tunnelX + tunnelW + 14, L.trackBottom);
+      ctx.font = '800 12px "JetBrains Mono", monospace';
+      ctx.fillText('→', tunnelX + tunnelW + 12, L.trackBottom);
       ctx.restore();
 
       // 7. Compact Yellow 'IN' & 'OUT' Gates overlapping Run Course, Roxzone & Stations
@@ -1576,26 +1622,26 @@
       const runnerColor = currentRun === 8 ? '#22d3ee' : '#f6eb14';
       ctx.save();
       ctx.beginPath();
-      ctx.arc(runnerPos.x, runnerPos.y, 12 * pulse, 0, Math.PI * 2);
+      ctx.arc(runnerPos.x, runnerPos.y, 11 * pulse, 0, Math.PI * 2);
       ctx.fillStyle = currentRun === 8 ? 'rgba(34, 211, 238, 0.25)' : 'rgba(246, 235, 20, 0.25)';
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(runnerPos.x, runnerPos.y, 7, 0, Math.PI * 2);
+      ctx.arc(runnerPos.x, runnerPos.y, 6.5, 0, Math.PI * 2);
       ctx.fillStyle = runnerColor;
       ctx.fill();
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.strokeStyle = '#0b0b0c';
       ctx.stroke();
 
       const badgeText = phase === 'ROX_PATH'
         ? `ST ${STATIONS[currentRun - 1].num}`
         : `R${currentRun} • ${sightingsCount}/${requiredSightings}`;
-      ctx.font = '800 9.5px "JetBrains Mono", monospace';
-      const bw = ctx.measureText(badgeText).width + 10;
-      const bh = 17;
+      ctx.font = `800 ${compact ? 8 : 9.5}px "JetBrains Mono", monospace`;
+      const bw = ctx.measureText(badgeText).width + 8;
+      const bh = compact ? 15 : 17;
       const bx = runnerPos.x - bw / 2;
-      const by = runnerPos.y - 24;
+      const by = runnerPos.y - (compact ? 20 : 24);
 
       roundRect(ctx, bx, by, bw, bh, 4);
       ctx.fillStyle = '#0b0b0c';
@@ -1617,11 +1663,11 @@
         const liftY = progress * 20;
 
         ctx.save();
-        ctx.font = '800 10px "JetBrains Mono", monospace';
-        const tw = ctx.measureText(p.text).width + 14;
-        const th = 20;
+        ctx.font = '800 9.5px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(p.text).width + 12;
+        const th = 19;
         const tx = Math.max(8, Math.min(width - tw - 8, p.x - tw / 2));
-        const ty = Math.max(8, p.y - 28 - liftY);
+        const ty = Math.max(8, p.y - 26 - liftY);
 
         ctx.globalAlpha = alpha;
         roundRect(ctx, tx, ty, tw, th, 5);
@@ -1648,10 +1694,10 @@
     function drawBlueprintArch(sPos, label, arrows, color, isTarget) {
       const pt = getTrackPoint(sPos);
       const L = getBlueprintLayout();
-      const boxW = 20;
+      const boxW = width < 520 ? 16 : 20;
       const topY = L.trackTop - L.trackLaneW * 0.25;
       const botY = L.roxTop + 8;
-      const boxH = Math.max(24, botY - topY);
+      const boxH = Math.max(20, botY - topY);
       const midY = topY + boxH / 2;
 
       ctx.save();
@@ -1668,7 +1714,7 @@
       ctx.strokeRect(pt.x - boxW / 2, topY, boxW, boxH);
 
       ctx.fillStyle = '#000000';
-      ctx.font = '900 7px "JetBrains Mono", monospace';
+      ctx.font = `900 ${width < 520 ? 6 : 7}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(arrows, pt.x, midY - boxH * 0.20);
@@ -1692,16 +1738,16 @@
       ctx.shadowBlur = 0;
 
       ctx.fillStyle = isTarget ? color : '#9ca3af';
-      ctx.font = '900 12px "JetBrains Mono", monospace';
+      ctx.font = '900 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('→', st8.x + 8, pt.y);
+      ctx.fillText('→', st8.x + 6, pt.y);
 
-      const label = 'WALL BALL IN';
-      ctx.font = '800 8.5px "JetBrains Mono", monospace';
-      const pw = ctx.measureText(label).width + 10;
-      const ph = 16;
-      const px = st8.x + 16;
+      const label = width < 520 ? 'WB IN' : 'WALL BALL IN';
+      ctx.font = `800 ${width < 520 ? 7 : 8.5}px "JetBrains Mono", monospace`;
+      const pw = ctx.measureText(label).width + 8;
+      const ph = 15;
+      const px = st8.x + 12;
       const py = pt.y - ph / 2;
 
       roundRect(ctx, px, py, pw, ph, 4);
@@ -1760,11 +1806,11 @@
       showLapPath = !showLapPath;
       const btn = e.currentTarget;
       if (showLapPath) {
-        btn.textContent = '✓ Show Route Trail';
-        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25';
+        btn.textContent = '✓ Route Trail';
+        btn.className = 'px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-bold border transition-colors bg-hyrox-yellow/15 text-hyrox-yellow border-hyrox-yellow/40 hover:bg-hyrox-yellow/25';
       } else {
-        btn.textContent = 'Show Route Trail';
-        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-zinc-200';
+        btn.textContent = 'Route Trail';
+        btn.className = 'px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-bold border transition-colors bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-zinc-200';
       }
     });
 
@@ -1774,13 +1820,14 @@
         document.querySelectorAll('.speed-btn').forEach(b => {
           const active = Number(b.getAttribute('data-speed')) === speedMultiplier;
           b.className = active
-            ? 'speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow'
-            : 'speed-btn px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white';
+            ? 'speed-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-zinc-800 text-hyrox-yellow'
+            : 'speed-btn px-2 sm:px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-zinc-400 hover:text-white';
         });
       });
     });
 
     window.onload = function () {
+      applyLogMenuVisibility();
       resizeCanvas();
       setupRun(1, true);
       requestAnimationFrame(animate);
