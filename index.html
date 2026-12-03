@@ -323,12 +323,12 @@
     /**
      * Normalized Counter-Clockwise Perimeter Milestones `s` in [0, 1):
      * s = 0.00 : Top straight, right-of-center (above 03/01 boundary) — Yellow 'IN' Arch (↓↓ into Roxzone)
-     * s = 0.215: Top straight, upper-left above Station 07 — Yellow 'OUT' Arch (↑↑ onto track heading West)
+     * s = 0.175: Top straight, upper-left above 07 LUNGES entry — Yellow 'OUT' Arch (↑↑ onto track heading West)
      * s = 0.505: Bottom straight, far-left — RedBull Start Tunnel merges onto bottom straight heading East
      * s = 0.85 : Right straight, upper-middle — 'WALL BALL IN' (→ into 08 Wall Balls)
      */
     const S_IN = 0.00;
-    const S_OUT = 0.215;
+    const S_OUT = 0.175;
     const S_START_MERGE = 0.505;
     const S_WALLBALL_IN = 0.85;
 
@@ -668,14 +668,15 @@
         pushPt(chuteMidX, corY, 'CHUTE BBJ/ROW (↑)');
       } else if (stationId === 5) {
         const st5 = getStationRect(5);
-        const rowX = st5.x + st5.w * 0.52;
+        const eastEntryX = st5.x + st5.w * 0.86;
+        const eastLaneX = st5.x + st5.w * 0.78;
         const topY = st5.y + 10;
         const botY = st5.y + st5.h - 10;
         const chuteMidX = st5.chuteX + st5.chuteW * 0.5;
 
-        pushPt(rowX, corY, 'ROXZONE → 05 ROWING');
-        pushPt(rowX, topY, '05 ROWING (↓ TOP)');
-        pushPt(rowX, botY, '05 ROWING (→ BOTTOM)');
+        pushPt(eastEntryX, corY, 'ROXZONE → 05 ROWING (EAST)');
+        pushPt(eastLaneX, topY, '05 ROWING (↓ EAST LANE)');
+        pushPt(eastLaneX, botY, '05 ROWING (→ BOTTOM EAST)');
         pushPt(chuteMidX, botY, 'CHUTE BBJ/ROW (→)');
         pushPt(chuteMidX, corY, 'CHUTE BBJ/ROW (↑)');
       } else if (stationId === 6) {
@@ -735,8 +736,8 @@
 
       pushPt(outPt.x, corY, 'ROXZONE → OUT GATE');
       pushPt(outPt.x, outPt.y + 3, 'EXITING OUT (↑↑)');
-      pushPt(outPt.x, outPt.y - 4, 'EXITING OUT (↑↑)');
-      pushPt(outPt.x - 14, outPt.y, 'RUN COURSE (← WEST)');
+      pushPt(outPt.x, outPt.y - 2, 'EXITING OUT (↑↑)');
+      pushPt(outPt.x - 16, outPt.y, 'RUN COURSE (← WEST)');
       return pts;
     }
 
@@ -1490,10 +1491,10 @@
       ctx.save();
       const st3 = getStationRect(3);
       const st5 = getStationRect(5);
-      const st6 = getStationRect(6);
+      const st4Box = getStationRect(4);
       const waterLocations = [
-        (st6.x + st6.w + st5.x) * 0.5,
-        st3.leftChuteX - 15,
+        st5.x + st5.w * 0.25,
+        st4Box.chuteX + st4Box.chuteW + 6,
         st3.x + st3.w * 0.62
       ];
       const waterY = st3.y - 6;
